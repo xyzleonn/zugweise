@@ -8,12 +8,22 @@ Mit Node.js 24 oder neuer: `npm ci`, danach `npm run dev`. Für die Produktionsv
 
 ## Cloudflare Pages
 
-- Projektverzeichnis: `zugweise` oder das Repository-Root, wenn nur dieses Projekt eingecheckt wird
-- Build-Befehl: `npm run build`
-- Ausgabeordner: `dist`
-- Node-Version: `NODE_VERSION=24`
+Das Repository ist das Pages-Projekt, es gibt keinen Unterordner:
 
-Alternativ den Inhalt von `dist` direkt über Pages hochladen. Vite kopiert beim Start den Single-Thread-Worker und die passende WASM-Datei nach `public/engine`. Keine Functions, externen Dienste oder speziellen Cross-Origin-Header nötig.
+| Feld im Dashboard | Wert |
+|---|---|
+| Framework-Preset | `Vite` (oder `None`, der Build-Befehl steht ohnehin fest) |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Root directory | leer (Repository-Root) |
+| Node-Version | `.nvmrc` = 24; alternativ `NODE_VERSION=24` als Umgebungsvariable |
+| Environment-Variablen | keine |
+
+Wichtig: Pages muss selbst bauen. `dist/` und `public/engine/` sind bewusst nicht eingecheckt, weil `vite.config.ts` den Single-Thread-Worker (21 kB) und die zugehörige WASM-Datei (7 MB) beim Build aus `node_modules/stockfish` nach `public/engine` kopiert.
+
+`public/_headers` wird mit nach `dist/` kopiert und steuert das Caching: gehashte `/assets/*` für ein Jahr unveränderlich, der unversionierte Stockfish-Worker samt WASM eine Woche mit `stale-while-revalidate`, alles andere revalidiert. `wrangler.jsonc` dient nur der lokalen Emulation (`npx wrangler pages dev dist`) und `npx wrangler pages deploy dist`; die Git-Integration nutzt die Einstellungen aus der Tabelle.
+
+Keine Functions, keine `_redirects`-Regeln und keine Cross-Origin-Header nötig: Der Single-Thread-Build braucht kein `SharedArrayBuffer`, und ein SPA-Fallback würde fehlende Dateien – etwa die WASM – mit `index.html` und Status 200 beantworten. Die App ist eine einzige Route.
 
 ## Spielstufen
 

@@ -1,0 +1,8 @@
+{
+  // Only used for local Pages emulation and `wrangler pages deploy`:
+  // the Git integration in the Pages dashboard keeps its own build settings.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "zugweise",
+  "compatibility_date": "2025-06-01",
+  "pages_build_output_dir": "./dist"
+}
