@@ -2,13 +2,13 @@
 
 Statisches Schachtraining mit React, TypeScript, chess.js, Chessground und Stockfish.js.
 
+**Live:** <https://zugweise.kinovault.workers.dev>
+
 ## Lokal
 
 Mit Node.js 24 oder neuer: `npm ci`, danach `npm run dev`. Für die Produktionsvorschau `npm run build` und `npm run preview`. Der Worker benötigt HTTP oder HTTPS.
 
 ## Deployment
-
-Live: <https://zugweise.kinovault.workers.dev>
 
 Die App läuft als Cloudflare Worker mit statischen Assets, nicht mehr als Pages-Projekt. `wrangler.jsonc` beschreibt das Deployment:
 
@@ -22,7 +22,11 @@ Die App läuft als Cloudflare Worker mit statischen Assets, nicht mehr als Pages
 }
 ```
 
-Manuell veröffentlichen: `npm run build`, dann `npx wrangler deploy`. `dist/` und `public/engine/` sind bewusst nicht eingecheckt, weil `vite.config.ts` den Single-Thread-Worker (21 kB) und die zugehörige WASM-Datei (7 MB) beim Build aus `node_modules/stockfish` nach `public/engine` kopiert – der Build muss also immer laufen, lokal wie auf Cloudflare.
+Die Seite ist über **Cloudflare Workers Static Assets** ausgeliefert: `wrangler.jsonc` zeigt mit `assets.directory` auf den Vite-Build, `not_found_handling: "404-page"` liefert `404.html` statt eines SPA-Fallbacks.
+
+Automatisch: Das Repository `xyzleonn/zugweise` ist per *Workers Builds* verbunden. Jeder Push auf `main` baut mit `npm run build` (Node 24 aus `.nvmrc`) und deployt mit `npx wrangler deploy` nach <https://zugweise.kinovault.workers.dev>.
+
+Manuell: `npm run build`, dann `npx wrangler deploy`. `dist/` und `public/engine/` sind bewusst nicht eingecheckt, weil `vite.config.ts` den Single-Thread-Worker (21 kB) und die zugehörige WASM-Datei (7 MB) beim Build aus `node_modules/stockfish` nach `public/engine` kopiert – es muss also immer gebaut werden, lokal wie auf Cloudflare.
 
 `public/_headers` wird mit nach `dist/` kopiert und steuert das Caching: gehashte `/assets/*` für ein Jahr unveränderlich, der unversionierte Stockfish-Worker samt WASM eine Woche mit `stale-while-revalidate`, alles andere revalidiert. `not_found_handling: "404-page"` sorgt dafür, dass unbekannte Pfade `404.html` mit Status 404 liefern statt `index.html` mit 200.
 
