@@ -6,22 +6,27 @@ Statisches Schachtraining mit React, TypeScript, chess.js, Chessground und Stock
 
 Mit Node.js 24 oder neuer: `npm ci`, danach `npm run dev`. Für die Produktionsvorschau `npm run build` und `npm run preview`. Der Worker benötigt HTTP oder HTTPS.
 
-## Cloudflare Pages
+## Deployment
 
-Das Repository ist das Pages-Projekt, es gibt keinen Unterordner:
+Live: <https://zugweise.kinovault.workers.dev>
 
-| Feld im Dashboard | Wert |
-|---|---|
-| Framework-Preset | `Vite` (oder `None`, der Build-Befehl steht ohnehin fest) |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
-| Root directory | leer (Repository-Root) |
-| Node-Version | `.nvmrc` = 24; alternativ `NODE_VERSION=24` als Umgebungsvariable |
-| Environment-Variablen | keine |
+Die App läuft als Cloudflare Worker mit statischen Assets, nicht mehr als Pages-Projekt. `wrangler.jsonc` beschreibt das Deployment:
 
-Wichtig: Pages muss selbst bauen. `dist/` und `public/engine/` sind bewusst nicht eingecheckt, weil `vite.config.ts` den Single-Thread-Worker (21 kB) und die zugehörige WASM-Datei (7 MB) beim Build aus `node_modules/stockfish` nach `public/engine` kopiert.
+```jsonc
+{
+  "name": "zugweise",
+  "compatibility_date": "2025-06-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}
+```
 
-`public/_headers` wird mit nach `dist/` kopiert und steuert das Caching: gehashte `/assets/*` für ein Jahr unveränderlich, der unversionierte Stockfish-Worker samt WASM eine Woche mit `stale-while-revalidate`, alles andere revalidiert. `wrangler.jsonc` dient nur der lokalen Emulation (`npx wrangler pages dev dist`) und `npx wrangler pages deploy dist`; die Git-Integration nutzt die Einstellungen aus der Tabelle.
+Manuell veröffentlichen: `npm run build`, dann `npx wrangler deploy`. `dist/` und `public/engine/` sind bewusst nicht eingecheckt, weil `vite.config.ts` den Single-Thread-Worker (21 kB) und die zugehörige WASM-Datei (7 MB) beim Build aus `node_modules/stockfish` nach `public/engine` kopiert – der Build muss also immer laufen, lokal wie auf Cloudflare.
+
+`public/_headers` wird mit nach `dist/` kopiert und steuert das Caching: gehashte `/assets/*` für ein Jahr unveränderlich, der unversionierte Stockfish-Worker samt WASM eine Woche mit `stale-while-revalidate`, alles andere revalidiert. `not_found_handling: "404-page"` sorgt dafür, dass unbekannte Pfade `404.html` mit Status 404 liefern statt `index.html` mit 200.
+
+Automatische Builds entstehen über *Workers Builds*: im Dashboard beim Worker `zugweise` unter *Settings → Build* das Repository verbinden, Branch `main`, Build-Befehl `npm run build`, Deploy-Befehl `npx wrangler deploy` (Standard), Root-Verzeichnis leer, Node-Version aus `.nvmrc` (24).
 
 Keine Functions, keine `_redirects`-Regeln und keine Cross-Origin-Header nötig: Der Single-Thread-Build braucht kein `SharedArrayBuffer`, und ein SPA-Fallback würde fehlende Dateien – etwa die WASM – mit `index.html` und Status 200 beantworten. Die App ist eine einzige Route.
 

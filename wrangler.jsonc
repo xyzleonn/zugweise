@@ -1,8 +1,13 @@
 {
-  // Only used for local Pages emulation and `wrangler pages deploy`:
-  // the Git integration in the Pages dashboard keeps its own build settings.
+  // Cloudflare serves the built app as Workers static assets. `npm run build`
+  // produces `dist` including the Stockfish worker, WASM and `_headers`.
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "zugweise",
   "compatibility_date": "2025-06-01",
-  "pages_build_output_dir": "./dist"
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
 }
