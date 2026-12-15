@@ -2,7 +2,7 @@
 
 Statisches Schachtraining mit React, TypeScript, chess.js, Chessground und Stockfish.js.
 
-**Live:** <https://zugweise.kinovault.workers.dev>
+**Live:** <https://zugweise.pages.dev>
 
 ## Lokal
 
@@ -10,27 +10,23 @@ Mit Node.js 24 oder neuer: `npm ci`, danach `npm run dev`. Für die Produktionsv
 
 ## Deployment
 
-Die App läuft als Cloudflare Worker mit statischen Assets, nicht mehr als Pages-Projekt. `wrangler.jsonc` beschreibt das Deployment:
+Die App läuft als Cloudflare-Pages-Projekt `zugweise` und ist mit dem Repository `xyzleonn/zugweise` verbunden. Jeder Push auf `main` baut mit `npm run build` (Node 24 aus `.nvmrc`) und veröffentlicht `dist`.
 
-```jsonc
-{
-  "name": "zugweise",
-  "compatibility_date": "2025-06-01",
-  "workers_dev": true,
-  "preview_urls": true,
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
-}
-```
+| Feld im Dashboard | Wert |
+|---|---|
+| Framework-Preset | `Vite` (oder `None`) |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Root directory | leer |
+| Environment-Variablen | keine |
 
-Die Seite ist über **Cloudflare Workers Static Assets** ausgeliefert: `wrangler.jsonc` zeigt mit `assets.directory` auf den Vite-Build, `not_found_handling: "404-page"` liefert `404.html` statt eines SPA-Fallbacks.
+`dist/` und `public/engine/` sind bewusst nicht eingecheckt: `vite.config.ts` kopiert den Single-Thread-Worker (21 kB) und die zugehörige WASM-Datei (7 MB) beim Build aus `node_modules/stockfish` nach `public/engine` – bauen muss also immer Cloudflare, nie ein Commit.
 
-Automatisch: Das Repository `xyzleonn/zugweise` ist per *Workers Builds* verbunden. Jeder Push auf `main` baut mit `npm run build` (Node 24 aus `.nvmrc`) und deployt mit `npx wrangler deploy` nach <https://zugweise.kinovault.workers.dev>.
+`vite.config.ts` hängt dabei einen gemeinsamen Content-Hash an beide Engine-Dateinamen (`stockfish-18-lite-single.<hash>.js` und `.wasm`). Der Emscripten-Loader leitet den WASM-Pfad aus seinem eigenen Script-Namen ab, deshalb müssen beide gleich heißen; durch den Hash ist ein altes JS nie mit einer neuen WASM gepaart.
 
-Manuell: `npm run build`, dann `npx wrangler deploy`. `dist/` und `public/engine/` sind bewusst nicht eingecheckt, weil `vite.config.ts` den Single-Thread-Worker (21 kB) und die zugehörige WASM-Datei (7 MB) beim Build aus `node_modules/stockfish` nach `public/engine` kopiert – es muss also immer gebaut werden, lokal wie auf Cloudflare.
+`public/_headers` wird mit nach `dist/` kopiert und steuert das Caching: gehashte `/assets/*` und `/engine/stockfish-*` für ein Jahr unveränderlich, `Copying.txt` und HTML revalidieren. `public/404.html` liefert unbekannte Pfade mit Status 404 statt eines SPA-Fallbacks mit 200.
 
-`public/_headers` wird mit nach `dist/` kopiert und steuert das Caching: gehashte `/assets/*` für ein Jahr unveränderlich, der unversionierte Stockfish-Worker samt WASM eine Woche mit `stale-while-revalidate`, alles andere revalidiert. `not_found_handling: "404-page"` sorgt dafür, dass unbekannte Pfade `404.html` mit Status 404 liefern statt `index.html` mit 200.
-
-Automatische Builds entstehen über *Workers Builds*: im Dashboard beim Worker `zugweise` unter *Settings → Build* das Repository verbinden, Branch `main`, Build-Befehl `npm run build`, Deploy-Befehl `npx wrangler deploy` (Standard), Root-Verzeichnis leer, Node-Version aus `.nvmrc` (24).
+Manuell deployen ist nicht nötig und überschreibt den Git-Build: `npm run build` und `npx wrangler pages deploy dist`.
 
 Keine Functions, keine `_redirects`-Regeln und keine Cross-Origin-Header nötig: Der Single-Thread-Build braucht kein `SharedArrayBuffer`, und ein SPA-Fallback würde fehlende Dateien – etwa die WASM – mit `index.html` und Status 200 beantworten. Die App ist eine einzige Route.
 
