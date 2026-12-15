@@ -3,11 +3,13 @@ import { BookOpen, Check } from 'lucide-react'
 import { Exercise } from './TrainingPage'
 import { lessons } from './lessons'
 import type { Progress } from './training'
+import { useLanguage } from './language'
 
 export default function LearningPage({ progress, update }: {
   progress: Progress
   update: (change: (prev: Progress) => Progress) => void
 }) {
+  const { t } = useLanguage()
   const done = (id: string) => progress.learned.includes(id)
   const [chapter, setChapter] = useState(() => Math.max(0, lessons.findIndex(l => l.tasks.some(t => !done(t.id)))))
   const [selected, select] = useState<string>()
@@ -29,14 +31,14 @@ export default function LearningPage({ progress, update }: {
       select(undefined)
     } : undefined}
     list={<section className="card log exercises">
-      <h2><BookOpen />Lernpfad<small>{lessons.filter(l => l.tasks.every(t => done(t.id))).length} / {lessons.length} Lektionen</small></h2>
+      <h2><BookOpen />{t('Lernpfad', 'Learning path')}<small>{lessons.filter(l => l.tasks.every(t => done(t.id))).length} / {lessons.length} {t('Lektionen', 'lessons')}</small></h2>
       <div className="history">
         {lessons.map((lesson, i) => <button key={lesson.title} aria-pressed={i === chapter} onClick={() => {
           setChapter(i)
           select(undefined)
         }}>
           <span>{lesson.tasks.every(t => done(t.id)) ? <Check /> : `0${i + 1}`}</span>
-          <span>{lesson.title}<small>{lesson.tasks.filter(t => done(t.id)).length} / {lesson.tasks.length} Aufgaben</small></span>
+          <span>{t(lesson.title, lesson.titleEn)}<small>{lesson.tasks.filter(t => done(t.id)).length} / {lesson.tasks.length} {t('Aufgaben', 'tasks')}</small></span>
         </button>)}
       </div>
     </section>}

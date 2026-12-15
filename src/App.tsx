@@ -9,9 +9,10 @@ import ThemePicker from './ThemePicker'
 import { pieceArt } from './pieceArt'
 import { archive, loadProgress, saveProgress, type Progress } from './training'
 import { createEngine, levels, type Evaluation, type Level } from './engine'
-import { assess, notation, pieces, values, type Review } from './coach'
+import { assess, englishPieces, gradeLabel, notation, pieces, values, type Review } from './coach'
 import { loadSession, saveSession, type MoveNote } from './session'
 import { freeCapture, freeCaptureText, helpLabels, helpTips, opponentIntent, type BoardHelp } from './beginner'
+import { LanguageContext, languageKey, savedLanguage, translate, useLanguage, type Language } from './language'
 
 function moveId() {
   return crypto.getRandomValues(new Uint32Array(4)).join('-')
@@ -24,52 +25,67 @@ const decisiveAdvantage = 500
 // across rewinds and repeated positions.
 const noteKey = (move: Move) => `${move.before.split(' ').slice(0, 4).join(' ')}|${move.lan}`
 
-function summary(notes: MoveNote[], won = false) {
-  if (!notes.length) return 'Für diese Partie liegt noch keine Zugbewertung vor.'
+function summary(notes: MoveNote[], language: Language, won = false) {
+  const t = translate(language)
+  function detail(note: MoveNote) {
+    if (language === 'de') return `${note.san}: ${note.text}`
+    const san = note.sanEn ?? note.san.replace(/[SLTD]/g, piece => ({ S: 'N', L: 'B', T: 'R', D: 'Q' })[piece]!)
+    return note.textEn ? `${san}: ${note.textEn}` : `${san}.`
+  }
+  if (!notes.length) return t('Für diese Partie liegt noch keine Zugbewertung vor.', 'No moves have been reviewed in this game yet.')
   if (won) {
     // A move that kept a decisive advantage was part of the winning plan, not a mistake.
     const relevant = notes.filter(note => note.grade !== 'Stark' && note.grade !== 'Okay' &&
       (note.eval === undefined || note.eval < decisiveAdvantage))
-    if (!relevant.length) return 'Du hast gewonnen – keine kritischen eigenen Fehler in dieser Partie.'
+    if (!relevant.length) return t('Du hast gewonnen – keine kritischen eigenen Fehler in dieser Partie.', 'You won without making a critical mistake.')
     const worst = relevant.reduce((a, b) => b.loss > a.loss ? b : a)
     return worst.grade === 'Fehler'
-      ? `Du hast gewonnen. Die kritischste Stelle war ${worst.san}: ${worst.text}`
-      : `Du hast gewonnen. Am ehesten verbesserbar war ${worst.san}: ${worst.text}`
+      ? `${t('Du hast gewonnen. Die kritischste Stelle war', 'You won. The most critical moment was')} ${detail(worst)}`
+      : `${t('Du hast gewonnen. Am ehesten verbesserbar war', 'You won. The move with the most room for improvement was')} ${detail(worst)}`
   }
   const worst = notes.reduce((a, b) => b.loss > a.loss ? b : a)
-  if (worst.grade === 'Fehler') return `Der entscheidende Fehler war ${worst.san}: ${worst.text}`
-  if (worst.grade === 'Ungenau') return `Die größte Ungenauigkeit war ${worst.san}: ${worst.text}`
-  if (worst.grade === 'Okay') return `Solide Partie. Am ehesten verbesserbar war ${worst.san}: ${worst.text}`
-  return 'Keine Ungenauigkeit, kein Fehler – deine Züge waren durchgehend stark.'
+  if (worst.grade === 'Fehler') return `${t('Der entscheidende Fehler war', 'The biggest mistake was')} ${detail(worst)}`
+  if (worst.grade === 'Ungenau') return `${t('Die größte Ungenauigkeit war', 'The biggest inaccuracy was')} ${detail(worst)}`
+  if (worst.grade === 'Okay') return `${t('Solide Partie. Am ehesten verbesserbar war', 'Solid game. The move with the most room for improvement was')} ${detail(worst)}`
+  return t('Keine Ungenauigkeit, kein Fehler – deine Züge waren durchgehend stark.', 'No inaccuracies or mistakes: you played strong moves throughout.')
 }
 
-function result(game: Chess, color: Color) {
-  if (game.isCheckmate()) return game.turn() === color ? 'Schachmatt – Stockfish gewinnt.' : 'Schachmatt – du gewinnst!'
-  if (game.isStalemate()) return 'Remis durch Patt.'
-  if (game.isThreefoldRepetition()) return 'Remis durch Stellungswiederholung.'
-  if (game.isInsufficientMaterial()) return 'Remis wegen unzureichenden Materials.'
-  if (game.isDrawByFiftyMoves()) return 'Remis nach der 50-Züge-Regel.'
+function result(game: Chess, color: Color, language: Language) {
+  const t = translate(language)
+  if (game.isCheckmate()) return game.turn() === color ? t('Schachmatt – Stockfish gewinnt.', 'Checkmate — Stockfish wins.') : t('Schachmatt – du gewinnst!', 'Checkmate — you win!')
+  if (game.isStalemate()) return t('Remis durch Patt.', 'Draw by stalemate.')
+  if (game.isThreefoldRepetition()) return t('Remis durch Stellungswiederholung.', 'Draw by threefold repetition.')
+  if (game.isInsufficientMaterial()) return t('Remis wegen unzureichenden Materials.', 'Draw by insufficient material.')
+  if (game.isDrawByFiftyMoves()) return t('Remis nach der 50-Züge-Regel.', 'Draw by the fifty-move rule.')
 }
 
 function Player({ human, active, level, color, moves, balance }: {
   human: boolean, active: boolean, level: Level, color: Color, moves: Move[], balance: number
 }) {
+  const { t } = useLanguage()
   const taken = moves.flatMap(m => m.color === color && m.captured ? [m.captured] : [])
     .sort((a,b) => values[a] - values[b])
   const icons = pieceArt[color === 'w' ? 'b' : 'w']
   return <div className="player">
     <span className={human ? 'avatar human' : 'avatar'}>{human ? <UserRound /> : <Bot />}</span>
-    {human ? 'Du' : 'Stockfish'}
-    <span className="sub">{human ? color === 'w' ? 'Weiß' : 'Schwarz' : `${level} Elo`}</span>
+    {human ? t('Du', 'You') : 'Stockfish'}
+    <span className="sub">{human ? color === 'w' ? t('Weiß', 'White') : t('Schwarz', 'Black') : `${level} Elo`}</span>
     <span className="material">
       {balance > 0 && <b>+{balance}</b>}
-      {taken.map((p,i) => <span key={i}><img src={icons[p]} alt={pieces[p]} title={pieces[p]} /></span>)}
+      {taken.map((p,i) => <span key={i}><img src={icons[p]} alt={t(pieces[p], englishPieces[p])} title={t(pieces[p], englishPieces[p])} /></span>)}
     </span>
-    {active && <span className="turn"><i />{human ? 'Am Zug' : 'Denkt nach …'}</span>}
+    {active && <span className="turn"><i />{human ? t('Am Zug', 'Your turn') : t('Denkt nach …', 'Thinking…')}</span>}
   </div>
 }
 
 export default function App() {
+  const [language, setLanguage] = useState(savedLanguage)
+  const t = translate(language)
+  useEffect(() => {
+    document.documentElement.lang = language
+    document.title = `Zugweise – ${translate(language)('Schachtraining', 'Chess training')}`
+    try { localStorage.setItem(languageKey, language) } catch { /* Storage is optional. */ }
+  }, [language])
   const [initial] = useState(loadSession)
   const [mode, setMode] = useState('Partie')
   const [progress, setProgress] = useState(loadProgress)
@@ -100,7 +116,8 @@ export default function App() {
     for (const move of moves) chess.move(move)
     return chess
   }, [moves])
-  const end = result(game, color)
+  const end = result(game, color, language)
+  const finished = !!end
   const won = !!end && game.isCheckmate() && game.turn() !== color
   const human = game.turn() === color
   const index = moves.length - (human ? 2 : 1)
@@ -113,7 +130,7 @@ export default function App() {
   const displayed = useMemo(() => hint ? new Chess(hint.before) : game, [game, hint])
   const enemyMove = moves.at(-1)
   const intention = useMemo(() => help.intent && human && !end && enemyMove?.color !== color && enemyMove
-    ? opponentIntent(game, enemyMove) : undefined, [help.intent, human, end, enemyMove, color, game])
+    ? opponentIntent(game, enemyMove, language) : undefined, [help.intent, human, end, enemyMove, color, game, language])
   const opportunity = useMemo(() => coach && level === 400 && human && !end && enemyMove?.color !== color && enemyMove
     ? freeCapture(game) : undefined, [coach, level, human, end, enemyMove, color, game])
   const balance = displayed.board().flat().reduce((sum, p) =>
@@ -126,8 +143,8 @@ export default function App() {
     grade, count: ownNotes.filter(note => note.grade === grade).length,
   })), [ownNotes])
   const ownMistakes = ownNotes.filter(note => note.grade === 'Fehler').length
-  const insight = ownNotes.length ? summary(ownNotes, won)
-    : analyzing ? 'Deine Züge werden noch bewertet …' : summary([])
+  const insight = ownNotes.length ? summary(ownNotes, language, won)
+    : analyzing ? t('Deine Züge werden noch bewertet …', 'Your moves are still being reviewed…') : summary([], language)
 
   useEffect(() => {
     saveSession({ moves, level, flipped, coach, color, choice, event, game: gameId, help, notes })
@@ -163,20 +180,20 @@ export default function App() {
           setFeedback(result)
           setNotes(prev => ({ ...prev, [noteKey(played)]: {
             grade: result.grade, loss: result.loss, eval: result.eval,
-            san: notation(result.played), text: result.text,
+            san: notation(result.played), sanEn: result.played.san, text: result.text, textEn: result.textEn,
           } }))
           if (event && result.grade === 'Fehler') update(prev => archive(prev, result, event, gameId))
         }
         // Checkmate and automatic draws have no further engine evaluation.
-        if (end && !human) return finish({ move: '', cp: game.isCheckmate() ? -100000 : 0 })
+        if (finished && !human) return finish({ move: '', cp: game.isCheckmate() ? -100000 : 0 })
         cancel = worker.search({ moves: [...prior, played.lan], done: finish })
       },
     })
     return () => cancel()
-  }, [analyzing, status, moves, index, played, end, human, game, event, gameId, update])
+  }, [analyzing, status, moves, index, played, finished, human, game, event, gameId, update])
 
   useEffect(() => {
-    if (mode !== 'Partie' || end || human || analyzing || paused || status !== 'ready') return
+    if (mode !== 'Partie' || finished || human || analyzing || paused || status !== 'ready') return
     const start = performance.now()
     let timer: number | undefined
     const cancel = engine.current!.search({
@@ -189,7 +206,7 @@ export default function App() {
       },
     })
     return () => { cancel(); clearTimeout(timer) }
-  }, [game, moves, level, human, analyzing, paused, end, status, mode])
+  }, [game, moves, level, human, analyzing, paused, finished, status, mode])
 
   const play = useCallback((options: Move[]) => {
     if (options.length > 1) return promote(options)
@@ -200,7 +217,7 @@ export default function App() {
     setShowHint(false)
     setAccepted(undefined)
     setMoves(prev => [...prev, options[0]])
-  }, [])
+  }, [promote])
 
   function rewind(count: number, retry = false) {
     setEvent('')
@@ -218,32 +235,35 @@ export default function App() {
     setGameFilter(null)
     rewind(0)
   }
-  const message = status === 'error' ? 'Engine nicht verfügbar. Bitte lade die Seite neu.'
-    : !coach ? 'Aktiviere den Coach, um nach jedem Zug eine Bewertung zu erhalten.'
-    : retrying ? 'Du bist wieder am Zug. Probiere eine andere Möglichkeit aus.'
-    : analyzing ? 'Dein Zug wird bewertet …' : review?.text ??
-      (human ? 'Mach deinen Zug. Danach zeige ich dir, was gut war und was du verbessern kannst.' : 'Stockfish eröffnet die Partie.')
+  const message = status === 'error' ? t('Engine nicht verfügbar. Bitte lade die Seite neu.', 'The engine is unavailable. Please reload the page.')
+    : !coach ? t('Aktiviere den Coach, um nach jedem Zug eine Bewertung zu erhalten.', 'Enable the coach to get feedback after each move.')
+    : retrying ? t('Du bist wieder am Zug. Probiere eine andere Möglichkeit aus.', 'It is your turn again. Try a different move.')
+    : analyzing ? t('Dein Zug wird bewertet …', 'Reviewing your move…') : (review && t(review.text, review.textEn)) ??
+      (human ? t('Mach deinen Zug. Danach zeige ich dir, was gut war und was du verbessern kannst.', 'Make a move to see what worked and what you could improve.')
+        : t('Stockfish eröffnet die Partie.', 'Stockfish opens the game.'))
   const player = (side: Color) => <Player level={level} color={side} human={side === color}
     balance={side === 'w' ? balance : -balance} moves={hint ? moves.slice(0, index) : moves}
     active={!end && !paused && side === game.turn() && status !== 'error'} />
 
-  return <>
+  return <LanguageContext.Provider value={language}>
     <header><div className="bar">
       <div className="brand">Zugweise</div>
-      <nav aria-label="Spielmodus">
-        {['Partie', 'Lernen', 'Meine Fehler', 'Endspiele & Taktik'].map(tab =>
-          <button key={tab} aria-pressed={mode === tab} onClick={() => { setGameFilter(null); setMode(tab) }}>{tab}</button>)}
+      <nav aria-label={t('Spielmodus', 'Game mode')}>
+        {Object.entries({ Partie: 'Play', Lernen: 'Learn', 'Meine Fehler': 'My mistakes', 'Endspiele & Taktik': 'Endgames & tactics' }).map(([tab, english]) =>
+          <button key={tab} aria-pressed={mode === tab} onClick={() => { setGameFilter(null); setMode(tab) }}>{t(tab, english)}</button>)}
       </nav>
-      <span className={`status ${status}`}><i />{status === 'ready' ? 'Engine bereit' : status === 'error' ? 'Engine-Fehler' : 'Engine lädt …'}</span>
+      <span className={`status ${status}`}><i />{status === 'ready' ? t('Engine bereit', 'Engine ready') : status === 'error' ? t('Engine-Fehler', 'Engine error') : t('Engine lädt …', 'Loading engine…')}</span>
       <ThemePicker />
-      <button className="help" aria-label="Hilfe" onClick={() => dialog.current?.showModal()}><CircleHelp /></button>
+      <button className="language-toggle" aria-label={t('Auf Englisch wechseln', 'Switch to German')}
+        onClick={() => setLanguage(language === 'de' ? 'en' : 'de')}>{t('EN', 'DE')}</button>
+      <button className="help" aria-label={t('Hilfe', 'Help')} onClick={() => dialog.current?.showModal()}><CircleHelp /></button>
     </div></header>
-    {!stored && <p className="storage-warning" role="status">Trainingsfortschritt kann nur für diese Sitzung gespeichert werden.</p>}
+    {!stored && <p className="storage-warning" role="status">{t('Trainingsfortschritt kann nur für diese Sitzung gespeichert werden.', 'Training progress can only be saved for this session.')}</p>}
     {mode === 'Lernen' ? <LearningPage progress={progress} update={update} />
       : mode !== 'Partie' ? <Training key={mode} archive={mode === 'Meine Fehler'} progress={progress}
       update={update} resume={() => setMode('Partie')} game={gameFilter ?? undefined}
       clearGame={() => setGameFilter(null)} /> : <main>
-      <section className="game" aria-label="Schachbrett">
+      <section className="game" aria-label={t('Schachbrett', 'Chessboard')}>
         {player(flipped ? 'w' : 'b')}
         <Board game={displayed} flipped={flipped} color={color} hint={hint} last={moves.at(hint ? -2 : -1)}
           play={play} radar={help.radar} safe={help.safe}/>
@@ -251,15 +271,15 @@ export default function App() {
       </section>
       <aside>
         <section className={`card coach${end ? ' fazit' : ''}`}>
-          <h2>{end ? <Flag /> : <Lightbulb />}{end ? 'Partie-Fazit' : 'Coach'}
-            {review && <span className={`grade ${review.grade}`}>{notation(played)} · {review.grade}</span>}
+          <h2>{end ? <Flag /> : <Lightbulb />}{end ? t('Partie-Fazit', 'Game summary') : 'Coach'}
+            {review && <span className={`grade ${review.grade}`}>{notation(played, language)} · {gradeLabel(review.grade, language)}</span>}
             {!end && <button role="switch" aria-label="Coach" aria-checked={coach} onClick={() => { setShowHint(false); setCoach(!coach) }} />}
           </h2>
           {end ? <div className="fazit-body">
             <p className="result">{end}</p>
-            <div className="tally" aria-label="Bewertung deiner Züge">
+            <div className="tally" aria-label={t('Bewertung deiner Züge', 'Ratings for your moves')}>
               {tally.map(({ grade, count }) => <div key={grade} className={grade}>
-                <b>{count}</b><span>{grade}</span>
+                <b>{count}</b><span>{gradeLabel(grade, language)}</span>
               </div>)}
             </div>
             <div className="dist" aria-hidden>
@@ -268,61 +288,66 @@ export default function App() {
             <p className="insight">{insight}</p>
             {ownMistakes > 0 && <button className="practice"
               onClick={() => { setGameFilter(gameId); setMode('Meine Fehler') }}>
-              <Target />Fehler dieser Partie jetzt üben
+              <Target />{t('Fehler dieser Partie jetzt üben', 'Practice mistakes from this game')}
             </button>}
           </div> : <p aria-live="polite">{hint
-            ? `Stellung vor deinem Zug: Versuche ${notation(hint)} von ${hint.from} nach ${hint.to}.`
+            ? t(`Stellung vor deinem Zug: Versuche ${notation(hint, language)} von ${hint.from} nach ${hint.to}.`,
+              `Position before your move: try ${notation(hint, language)} from ${hint.from} to ${hint.to}.`)
             : message}</p>}
           {!end && (intention || opportunity) && <div className="coach-notes" aria-live="polite">
             {intention && <p>{intention}</p>}
-            {opportunity && <p>Chance: {freeCaptureText(opportunity)}</p>}
+            {opportunity && <p>{t('Chance:', 'Opportunity:')} {freeCaptureText(opportunity, language)}</p>}
           </div>}
           {!end && <details className="board-help">
-            <summary>Brett-Hilfen <small>{Object.values(help).filter(Boolean).length} aktiv</small></summary>
-            {(Object.keys(helpLabels) as (keyof BoardHelp)[]).map(id => <label key={id} title={helpTips[id]}>
+            <summary>{t('Brett-Hilfen', 'Board aids')} <small>{Object.values(help).filter(Boolean).length} {t('aktiv', 'active')}</small></summary>
+            {(Object.keys(helpLabels) as (keyof BoardHelp)[]).map(id => <label key={id} title={t(helpTips[id][0], helpTips[id][1])}>
               <input type="checkbox" checked={help[id]} onChange={e => setHelp({ ...help, [id]: e.target.checked })} />
-              <span>{helpLabels[id]}</span>
-              <small className="help-desc">{helpTips[id]}</small>
+              <span>{t(helpLabels[id][0], helpLabels[id][1])}</span>
+              <small className="help-desc">{t(helpTips[id][0], helpTips[id][1])}</small>
             </label>)}
           </details>}
           {paused && <div className="correction">
-            <button aria-pressed={showHint} onClick={() => setShowHint(!showHint)}>{hint ? 'Ausblenden' : 'Hinweis einblenden'}</button>
-            {!end && <button onClick={() => { setShowHint(false); setAccepted(played) }}>Weiterspielen</button>}
-            <button onClick={() => rewind(index, true)}><Undo2 />Zug nochmal versuchen</button>
+            <button aria-pressed={showHint} onClick={() => setShowHint(!showHint)}>{hint ? t('Ausblenden', 'Hide hint') : t('Hinweis einblenden', 'Show hint')}</button>
+            {!end && <button onClick={() => { setShowHint(false); setAccepted(played) }}>{t('Weiterspielen', 'Keep playing')}</button>}
+            <button onClick={() => rewind(index, true)}><Undo2 />{t('Zug nochmal versuchen', 'Try the move again')}</button>
           </div>}
         </section>
         <section className="card strength">
-          <h2><ChartNoAxesColumnIncreasing />Spielstärke<small>{level === 400 ? 'Einsteiger' : 'Elo'}</small></h2>
+          <h2><ChartNoAxesColumnIncreasing />{t('Spielstärke', 'Playing strength')}<small>{level === 400 ? t('Einsteiger', 'Beginner') : 'Elo'}</small></h2>
           <div className="levels">{levels.map(n => <button key={n} aria-pressed={level === n} onClick={() => setLevel(n)}>{n}</button>)}</div>
         </section>
         <section className="card log">
-          <h2><ListOrdered />Zugverlauf</h2>
+          <h2><ListOrdered />{t('Zugverlauf', 'Move history')}</h2>
           <div className="history" ref={history}>
-            {!moves.length && <div className="empty"><History />Noch keine Züge</div>}
+            {!moves.length && <div className="empty"><History />{t('Noch keine Züge', 'No moves yet')}</div>}
             {moves.map((move, i) => i % 2 ? null : <div className="row" key={i}>
-              <span>{i / 2 + 1}.</span><b>{notation(move)}</b><b>{moves[i+1] && notation(moves[i+1])}</b>
+              <span>{i / 2 + 1}.</span><b>{notation(move, language)}</b><b>{moves[i+1] && notation(moves[i+1], language)}</b>
             </div>)}
           </div>
         </section>
         <div className="actions">
-          <button disabled={!played} onClick={() => rewind(index)}><Undo2 />Zurücknehmen</button>
-          <button onClick={() => setFlipped(!flipped)}><ArrowUpDown />Brett drehen</button>
-          <select aria-label="Farbe für die nächste Partie" value={choice}
+          <button disabled={!played} onClick={() => rewind(index)}><Undo2 />{t('Zurücknehmen', 'Take back')}</button>
+          <button onClick={() => setFlipped(!flipped)}><ArrowUpDown />{t('Brett drehen', 'Flip board')}</button>
+          <select aria-label={t('Farbe für die nächste Partie', 'Color for the next game')} value={choice}
             onChange={e => setChoice(e.target.value as typeof choice)}>
-            <option value="w">Weiß</option><option value="b">Schwarz</option><option value="random">Zufall</option>
+            <option value="w">{t('Weiß', 'White')}</option><option value="b">{t('Schwarz', 'Black')}</option><option value="random">{t('Zufall', 'Random')}</option>
           </select>
-          <button className="new" onClick={newGame}><Plus />Neue Partie</button>
+          <button className="new" onClick={newGame}><Plus />{t('Neue Partie', 'New game')}</button>
         </div>
       </aside>
     </main>}
     <dialog ref={dialog}>
-      <h2>So spielst du<button aria-label="Schließen" onClick={() => dialog.current?.close()}><X /></button></h2>
-      <p>Wähle deine Farbe vor „Neue Partie“. Ziehe eine Figur oder klicke erst die Figur und dann ihr Zielfeld an. Brett drehen ändert nur die Ansicht.</p>
-      <p>Der Coach vergleicht die Stellung vor und nach deinem Zug. Bei „Ungenau“ oder „Fehler“ kannst du die vorherige Stellung mit einem Hinweis ansehen, den Zug wiederholen oder weiterspielen.</p>
-      <p>„Meine Fehler“ speichert Fehler auch bei ausgeschaltetem Coach lokal. Eine Stellung gilt nach dem richtigen Zug oder drei Übungsversuchen als gemeistert. Du kannst sie weiter üben.</p>
-      <p>Die Stufen 600–1200 orientieren sich an gewerteten Lichess-Partien. Auf Stufe 400 lässt Stockfish bewusst Chancen zu. Unter „Lernen“ übst du die Grundlagen in deinem Tempo.</p>
+      <h2>{t('So spielst du', 'How to play')}<button aria-label={t('Schließen', 'Close')} onClick={() => dialog.current?.close()}><X /></button></h2>
+      <p>{t('Wähle deine Farbe vor „Neue Partie“. Ziehe eine Figur oder klicke erst die Figur und dann ihr Zielfeld an. Brett drehen ändert nur die Ansicht.',
+        'Choose your color before starting a new game. Drag a piece or click it and then its destination. Flipping the board only changes the view.')}</p>
+      <p>{t('Der Coach vergleicht die Stellung vor und nach deinem Zug. Bei „Ungenau“ oder „Fehler“ kannst du die vorherige Stellung mit einem Hinweis ansehen, den Zug wiederholen oder weiterspielen.',
+        'The coach compares positions before and after each move. After an inaccuracy or mistake, you can review the previous position with a hint, retry, or keep playing.')}</p>
+      <p>{t('„Meine Fehler“ speichert Fehler auch bei ausgeschaltetem Coach lokal. Eine Stellung gilt nach dem richtigen Zug oder drei Übungsversuchen als gemeistert. Du kannst sie weiter üben.',
+        'My mistakes saves mistakes locally even when the coach is off. A position counts as mastered after a correct move or three attempts. You can still practice it.')}</p>
+      <p>{t('Die Stufen 600–1200 orientieren sich an gewerteten Lichess-Partien. Auf Stufe 400 lässt Stockfish bewusst Chancen zu. Unter „Lernen“ übst du die Grundlagen in deinem Tempo.',
+        'Levels 600–1200 are based on rated Lichess games. At level 400, Stockfish deliberately gives you opportunities. In Learn, you can practice the basics at your own pace.')}</p>
       <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> · <a href="https://github.com/lichess-org/chessground">Chessground</a> · <a href={`${import.meta.env.BASE_URL}engine/Copying.txt`}>GPLv3</a>
     </dialog>
     <Promotion options={promotion} play={play} cancel={() => { promote([]); rewind(moves.length) }} />
-  </>
+  </LanguageContext.Provider>
 }

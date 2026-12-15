@@ -5,6 +5,11 @@ import Board, { Promotion } from './Board'
 import { notation } from './coach'
 import { checkDrill, drills, mastered, type Drill, type Mistake, type Progress } from './training'
 import type { LessonTask } from './lessons'
+import { useLanguage, type Language } from './language'
+
+const englishGoals = { 'Matt in 1': 'Mate in 1', 'Matt in 2': 'Mate in 2', 'Gabel in 1': 'Fork in 1' }
+const sideName = (color: Color, language: Language) =>
+  language === 'en' ? (color === 'w' ? 'White' : 'Black') : (color === 'w' ? 'Weiß' : 'Schwarz')
 
 interface Props {
   archive: boolean
@@ -17,6 +22,7 @@ interface Props {
 }
 
 export default function Training({ archive, progress, update, resume, game, clearGame }: Props) {
+  const { language, t } = useLanguage()
   const { mistakes, completed } = progress
   const filtered = archive && game ? mistakes.filter(m => m.game === game) : mistakes
   const tasks = archive ? filtered : drills
@@ -29,12 +35,14 @@ export default function Training({ archive, progress, update, resume, game, clea
   if (!task) return <main className="no-tasks">
     <section className="card">
       <BookOpen />
-      <h2>{scoped ? 'Keine Fehler aus dieser Partie' : 'Dein Fehlerarchiv ist noch leer'}</h2>
+      <h2>{scoped ? t('Keine Fehler aus dieser Partie', 'No mistakes from this game') : t('Dein Fehlerarchiv ist noch leer', 'Your mistake archive is empty')}</h2>
       <p>{scoped
-        ? 'Für diese Partie wurde kein Fehler gespeichert. Im globalen Archiv findest du alle Stellungen.'
-        : 'Hier erscheint jede Stellung, die Stockfish als „Fehler“ bewertet. Du kannst sie dann in einem Zug lösen.'}</p>
+        ? t('Für diese Partie wurde kein Fehler gespeichert. Im globalen Archiv findest du alle Stellungen.',
+          'No mistakes were saved for this game. All saved positions are in the full archive.')
+        : t('Hier erscheint jede Stellung, die Stockfish als „Fehler“ bewertet. Du kannst sie dann in einem Zug lösen.',
+          'Positions that Stockfish flags as mistakes appear here so you can practice the best move.')}</p>
       <button onClick={scoped ? clearGame : resume}>
-        {scoped ? 'Alle Fehler anzeigen' : 'Zur Partie'} <ArrowRight />
+        {scoped ? t('Alle Fehler anzeigen', 'Show all mistakes') : t('Zur Partie', 'Back to game')} <ArrowRight />
       </button>
     </section>
   </main>
@@ -54,27 +62,26 @@ export default function Training({ archive, progress, update, resume, game, clea
     restart={() => restart(r => r + 1)}
     next={tasks.length > 1 ? () => select(tasks[(index + 1) % tasks.length].fen) : undefined}
     list={<section className="card log exercises">
-      <h2><BookOpen />{archive ? 'Meine Fehler' : 'Endspiele & Taktik'}
+      <h2><BookOpen />{archive ? t('Meine Fehler', 'My mistakes') : t('Endspiele & Taktik', 'Endgames & tactics')}
         <small>{tasks.filter(done).length} / {tasks.length}</small>
       </h2>
       {scoped && <div className="scope">
-        <span>Nur diese Partie</span>
-        <button onClick={clearGame}>Alle Fehler anzeigen</button>
+        <span>{t('Nur diese Partie', 'This game only')}</span>
+        <button onClick={clearGame}>{t('Alle Fehler anzeigen', 'Show all mistakes')}</button>
       </div>}
       <div className="history">
-        {tasks.map((t, i) => <button key={t.fen} aria-pressed={i === index} onClick={() => select(t.fen)}>
-          <span>{done(t) ? <Check /> : String(i+1).padStart(2, '0')}</span>
-          <span>{'best' in t ? `${t.color === 'w' ? 'Weiß' : 'Schwarz'} · ${t.played.slice(0,2)} → ${t.played.slice(2)}` : t.title}
-            <small>{'best' in t ? `${t.count}× gespielt · ${t.attempts}× geübt` : t.goal}</small>
+        {tasks.map((entry, i) => <button key={entry.fen} aria-pressed={i === index} onClick={() => select(entry.fen)}>
+          <span>{done(entry) ? <Check /> : String(i+1).padStart(2, '0')}</span>
+          <span>{'best' in entry ? `${sideName(entry.color, language)} · ${entry.played.slice(0,2)} → ${entry.played.slice(2)}` : t(entry.title, entry.titleEn)}
+            <small>{'best' in entry ? t(`${entry.count}× gespielt · ${entry.attempts}× geübt`, `${entry.count}× played · ${entry.attempts}× practiced`)
+              : t(entry.goal, englishGoals[entry.goal])}</small>
           </span>
-          {done(t) && <small>Gemeistert</small>}
+          {done(entry) && <small>{t('Gemeistert', 'Mastered')}</small>}
         </button>)}
       </div>
     </section>}
   />
 }
-
-const sideName = (color: Color) => color === 'w' ? 'Weiß' : 'Schwarz'
 
 export function Exercise({ task, record, restart, next, list, label }: {
   task: Drill | Mistake | LessonTask
@@ -84,16 +91,17 @@ export function Exercise({ task, record, restart, next, list, label }: {
   list: React.ReactNode
   label?: string
 }) {
+  const { language, t } = useLanguage()
   const [game, setGame] = useState(() => new Chess(task.fen))
   const [reply, setReply] = useState<Move>()
   const [last, setLast] = useState<Move>()
   const [promotion, promote] = useState<Move[]>([])
   const [solved, solve] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<[string, string]>()
   const mistake = 'best' in task
   const lesson = 'id' in task
   const color = mistake ? task.color : task.fen.split(' ')[1] === 'b' ? 'b' : 'w'
-  const title = mistake ? 'Finde den besten Zug' : task.title
+  const title = mistake ? t('Finde den besten Zug', 'Find the best move') : t(task.title, task.titleEn)
 
   useEffect(() => {
     if (!reply) return
@@ -101,7 +109,8 @@ export function Exercise({ task, record, restart, next, list, label }: {
       setGame(new Chess(reply.after))
       setLast(reply)
       setReply(undefined)
-      setMessage(`${sideName(reply.color)} antwortet mit ${notation(reply)}. Setze jetzt matt.`)
+      setMessage([`${sideName(reply.color, 'de')} antwortet mit ${notation(reply)}. Setze jetzt matt.`,
+        `${sideName(reply.color, 'en')} replies with ${reply.san}. Now find checkmate.`])
     }, 500)
     return () => clearTimeout(timer)
   }, [reply])
@@ -116,46 +125,51 @@ export function Exercise({ task, record, restart, next, list, label }: {
     if (mistake || outcome === 'solved') record(outcome === 'solved')
     if (outcome === 'wrong' || outcome === 'stalemate') {
       setGame(new Chess(game.fen()))
-      setMessage(outcome === 'stalemate' ? 'Patt! Der König hat keinen Zug, steht aber nicht im Schach.'
-        : mistake ? `${notation(move)} ist nicht der gesuchte Zug. Versuche es noch einmal.`
-        : `${notation(move)} führt hier nicht zum Ziel. Versuche es noch einmal.`)
+      setMessage(outcome === 'stalemate' ? ['Patt! Der König hat keinen Zug, steht aber nicht im Schach.',
+        'Stalemate! The king has no legal move and is not in check.']
+        : mistake ? [`${notation(move)} ist nicht der gesuchte Zug. Versuche es noch einmal.`, `${move.san} is not the best move. Try again.`]
+        : [`${notation(move)} führt hier nicht zum Ziel. Versuche es noch einmal.`, `${move.san} does not reach the goal. Try again.`])
       return
     }
     setGame(new Chess(move.after))
     setLast(move)
     if (outcome === 'solved') {
       solve(true)
-      setMessage(mistake ? `${notation(move)} ist der beste Zug.`
-        : lesson ? task.success : task.goal === 'Gabel in 1' ? 'Schach! Der König muss ziehen und die Dame geht verloren.'
-        : `Schachmatt mit ${notation(move)}. Der König hat kein Fluchtfeld mehr.`)
+      setMessage(mistake ? [`${notation(move)} ist der beste Zug.`, `${move.san} is the best move.`]
+        : lesson ? [task.success, task.successEn] : task.goal === 'Gabel in 1'
+          ? ['Schach! Der König muss ziehen und die Dame geht verloren.', 'Check! The king must move, leaving the queen to be captured.']
+          : [`Schachmatt mit ${notation(move)}. Der König hat kein Fluchtfeld mehr.`, `Checkmate with ${move.san}. The king has no escape.`])
     } else {
-      setMessage(`Richtig. ${sideName(outcome.color)} ist am Zug …`)
+      setMessage([`Richtig. ${sideName(outcome.color, 'de')} ist am Zug …`, `Correct. ${sideName(outcome.color, 'en')} to move…`])
       setReply(outcome)
     }
   }
 
   return <main className="training">
-    <section className="game" aria-label="Trainingsbrett">
+    <section className="game" aria-label={t('Trainingsbrett', 'Practice board')}>
       <div className="player"><span className="avatar"><BookOpen /></span>{title}
-        <span className="sub">{label ?? (mistake ? '1 Zug' : lesson ? undefined : task.goal)}</span>
+        <span className="sub">{label ?? (mistake ? t('1 Zug', '1 move') : lesson ? undefined : t(task.goal, englishGoals[task.goal]))}</span>
       </div>
       <Board game={game} flipped={color === 'b'} color={color} last={last} play={play}/>
-      <div className="player"><span className="avatar human"><UserRound /></span>Du
-        <span className="sub">{color === 'w' ? 'Weiß' : 'Schwarz'}</span>
-        <span className="turn">{solved ? <CircleCheck /> : <i />}{solved ? 'Gelöst' : reply ? `${sideName(reply.color)} am Zug` : 'Am Zug'}</span>
+      <div className="player"><span className="avatar human"><UserRound /></span>{t('Du', 'You')}
+        <span className="sub">{sideName(color, language)}</span>
+        <span className="turn">{solved ? <CircleCheck /> : <i />}{solved ? t('Gelöst', 'Solved') : reply
+          ? `${sideName(reply.color, language)} ${t('am Zug', 'to move')}` : t('Am Zug', 'Your turn')}</span>
       </div>
     </section>
     <aside>
       <section className="card coach">
-        <h2><Lightbulb />{mistake ? 'Dein Fehler' : 'Coach'}</h2>
-        <p>{mistake ? `Nach ${task.played.slice(0,2)} → ${task.played.slice(2)}: ${task.reason}` : task.tip}</p>
-        <p aria-live="polite">{message || (mistake ? 'Finde eine bessere Fortsetzung.' : lesson ? 'Spiele deinen Zug auf dem Brett.'
-          : task.goal === 'Gabel in 1' ? 'Finde die Gabel.' : `Ziel: ${task.goal}.`)}</p>
+        <h2><Lightbulb />{mistake ? t('Dein Fehler', 'Your mistake') : 'Coach'}</h2>
+        <p>{mistake ? `${t('Nach', 'After')} ${task.played.slice(0,2)} → ${task.played.slice(2)}: ${t(task.reason, task.reasonEn ?? 'Stockfish found a better move in this position.')}`
+          : t(task.tip, task.tipEn)}</p>
+        <p aria-live="polite">{message ? t(...message) : mistake ? t('Finde eine bessere Fortsetzung.', 'Find a better continuation.')
+          : lesson ? t('Spiele deinen Zug auf dem Brett.', 'Play your move on the board.')
+          : task.goal === 'Gabel in 1' ? t('Finde die Gabel.', 'Find the fork.') : t(`Ziel: ${task.goal}.`, `Goal: ${englishGoals[task.goal]}.`)}</p>
       </section>
       {list}
       <div className="actions">
-        <button onClick={restart}><RotateCcw />Neustart</button>
-        {next && <button className="new" disabled={lesson && !solved} onClick={next}>Weiter <ArrowRight /></button>}
+        <button onClick={restart}><RotateCcw />{t('Neustart', 'Restart')}</button>
+        {next && <button className="new" disabled={lesson && !solved} onClick={next}>{t('Weiter', 'Next')} <ArrowRight /></button>}
       </div>
     </aside>
     <Promotion options={promotion} play={play} cancel={() => { promote([]); setGame(new Chess(game.fen())) }} />

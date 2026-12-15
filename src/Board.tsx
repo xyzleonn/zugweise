@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Chessground } from '@lichess-org/chessground'
 import type { Dests, SquareClasses } from '@lichess-org/chessground/types'
 import type { Chess, Color, Move, Square } from 'chess.js'
-import { pieces } from './coach'
+import { englishPieces, pieces } from './coach'
+import { useLanguage } from './language'
 import { losesMaterial, endangered } from './beginner'
 import '@lichess-org/chessground/assets/chessground.base.css'
 
@@ -20,6 +21,7 @@ interface Props {
 export function Promotion({ options, play, cancel }: {
   options: Move[], play: Props['play'], cancel: () => void
 }) {
+  const { t } = useLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const element = dialog.current
@@ -28,8 +30,8 @@ export function Promotion({ options, play, cancel }: {
   }, [options])
   if (!options.length) return null
   return <dialog ref={dialog} onCancel={cancel}>
-    <h2>Bauern umwandeln</h2>
-    {options.map(m => <button key={m.lan} onClick={() => play([m])}>{pieces[m.promotion!]}</button>)}
+    <h2>{t('Bauern umwandeln', 'Promote pawn')}</h2>
+    {options.map(m => <button key={m.lan} onClick={() => play([m])}>{t(pieces[m.promotion!], englishPieces[m.promotion!])}</button>)}
   </dialog>
 }
 

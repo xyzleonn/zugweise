@@ -13,7 +13,9 @@ export interface MoveNote {
   // never gave the advantage away.
   eval?: number
   san: string
+  sanEn?: string
   text: string
+  textEn?: string
 }
 
 interface Session {
@@ -34,6 +36,8 @@ const validNote = (value: unknown): value is MoveNote => {
   if (!value || typeof value !== 'object') return false
   const note = value as Partial<MoveNote>
   return typeof note.san === 'string' && typeof note.text === 'string' &&
+    (note.sanEn === undefined || typeof note.sanEn === 'string') &&
+    (note.textEn === undefined || typeof note.textEn === 'string') &&
     typeof note.loss === 'number' && Number.isFinite(note.loss) &&
     (note.eval === undefined || (typeof note.eval === 'number' && Number.isFinite(note.eval))) &&
     grades.includes(note.grade as Review['grade'])

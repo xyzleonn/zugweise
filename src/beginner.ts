@@ -1,16 +1,17 @@
 import { Chess, type Color, type Move, type Square } from 'chess.js'
-import { notation, pieces, values } from './coach'
+import { englishPieces, notation, pieces, values } from './coach'
+import { translate, type Language } from './language'
 
 export const helpLabels = {
-  radar: 'Gefahren-Radar',
-  safe: 'Sichere Züge',
-  intent: 'Gegner-Absicht',
-}
+  radar: ['Gefahren-Radar', 'Danger radar'],
+  safe: ['Sichere Züge', 'Safe moves'],
+  intent: ['Gegner-Absicht', 'Opponent threats'],
+} as const
 export const helpTips = {
-  radar: 'Markiert eigene Figuren, die der Gegner mit Materialgewinn schlagen kann.',
-  safe: 'Zeigt beim Auswählen Warnringe auf Feldern, wo die Figur verloren gehen kann.',
-  intent: 'Erklärt nach jedem Stockfish-Zug, was er angreift oder droht.',
-}
+  radar: ['Markiert eigene Figuren, die der Gegner mit Materialgewinn schlagen kann.', 'Marks your pieces that the opponent can capture for a material gain.'],
+  safe: ['Zeigt beim Auswählen Warnringe auf Feldern, wo die Figur verloren gehen kann.', 'Marks squares where the selected piece could be lost.'],
+  intent: ['Erklärt nach jedem Stockfish-Zug, was er angreift oder droht.', 'Explains what Stockfish attacks or threatens after each move.'],
+} as const
 export type BoardHelp = Record<keyof typeof helpLabels, boolean>
 
 const opposite = (color: Color): Color => color === 'w' ? 'b' : 'w'
@@ -121,17 +122,20 @@ export function freeCapture(game: Chess, minimum = 1) {
   }).sort((a, b) => gain(b) - gain(a))[0]
 }
 
-export function freeCaptureText(move: Move) {
+export function freeCaptureText(move: Move, language: Language) {
   const square = move.isEnPassant() ? `${move.to[0]}${move.from[1]}` : move.to
-  return `Mit ${notation(move)} schlägst du ${freePiece[move.captured ?? 'p']} auf ${square}.`
+  const piece = move.captured ?? 'p'
+  return translate(language)(`Mit ${notation(move)} schlägst du ${freePiece[piece]} auf ${square}.`,
+    `With ${move.san}, you can capture the undefended ${englishPieces[piece]} on ${square}.`)
 }
 
-export function opponentIntent(game: Chess, last: Move) {
+export function opponentIntent(game: Chess, last: Move, language: Language) {
+  const t = translate(language)
   const side = last.color
   const name = side === 'b' ? 'schwarz' : 'weiß'
   if (game.inCheck()) {
     const king = game.findPiece({ type: 'k', color: game.turn() })[0]
-    return `Achtung: Dein König auf ${king} steht im Schach.`
+    return t(`Achtung: Dein König auf ${king} steht im Schach.`, `Watch out: your king on ${king} is in check.`)
   }
 
   // Ask what the opponent could do if the player made no move.
@@ -139,13 +143,15 @@ export function opponentIntent(game: Chess, last: Move) {
   threat.move(null)
   const replies = threat.moves({ verbose: true })
   const mate = replies.find(m => m.san.endsWith('#'))
-  if (mate) return `Achtung: Auf ${mate.to} droht Schachmatt.`
+  if (mate) return t(`Achtung: Auf ${mate.to} droht Schachmatt.`, `Watch out: your opponent threatens checkmate on ${mate.to}.`)
 
   const before = new Chess(last.before)
   const oldMoves = new Set(before.moves({ verbose: true }).map(m => m.lan))
   const capture = replies.filter(m => m.captured && (m.from === last.to || !oldMoves.has(m.lan)))
     .sort((a,b) => gain(b) - gain(a))[0]
-  if (capture?.captured) return `Achtung: ${capture.piece === 'q' ? 'Die' : 'Der'} ${name}e ${pieces[capture.piece]} auf ${capture.from} greift ${own[capture.captured]} auf ${capture.to} an.`
+  if (capture?.captured) return t(`Achtung: ${capture.piece === 'q' ? 'Die' : 'Der'} ${name}e ${pieces[capture.piece]} auf ${capture.from} greift ${own[capture.captured]} auf ${capture.to} an.`,
+    `Watch out: the ${side === 'b' ? 'black' : 'white'} ${englishPieces[capture.piece]} on ${capture.from} attacks your ${englishPieces[capture.captured]} on ${capture.to}.`)
   const check = replies.find(m => m.san.endsWith('+') && (m.from === last.to || !oldMoves.has(m.lan)))
-  return check ? `Achtung: Auf ${check.to} droht ein Schachgebot.` : 'Kein neuer direkter Angriff – prüfe trotzdem, was sich verändert hat.'
+  return check ? t(`Achtung: Auf ${check.to} droht ein Schachgebot.`, `Watch out: your opponent threatens to give check on ${check.to}.`)
+    : t('Kein neuer direkter Angriff – prüfe trotzdem, was sich verändert hat.', 'No new direct threat. Still, look at what changed.')
 }

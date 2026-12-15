@@ -7,6 +7,7 @@ export interface Mistake {
   played: string
   best: string
   reason: string
+  reasonEn?: string
   count: number
   attempts: number
   solved: boolean
@@ -34,6 +35,7 @@ function validMistake(entry: Mistake) {
     const legal = game.moves({ verbose: true }).map(m => m.lan)
     return legal.includes(entry.best) && legal.includes(entry.played) &&
       typeof entry.reason === 'string' && typeof entry.solved === 'boolean' &&
+      (entry.reasonEn === undefined || typeof entry.reasonEn === 'string') &&
       (entry.game === undefined || typeof entry.game === 'string') &&
       Number.isSafeInteger(entry.count) && entry.count > 0 &&
       Number.isSafeInteger(entry.attempts) && entry.attempts >= 0
@@ -71,7 +73,7 @@ export function archive(progress: Progress, review: Review, event: string, game?
   if (old?.event === event) return progress
   const entry: Mistake = {
     fen: played.before, color: played.color, played: played.lan, best: best.lan,
-    reason: text, event, game, count: (old?.count ?? 0) + 1,
+    reason: text, reasonEn: review.textEn, event, game, count: (old?.count ?? 0) + 1,
     attempts: old?.attempts ?? 0, solved: old?.solved ?? false,
   }
   return { ...progress, mistakes: [entry, ...progress.mistakes.filter(m => m !== old)] }
@@ -81,22 +83,27 @@ export const drills = [
   {
     title: 'Treppenmatt', fen: '8/6k1/R7/1R6/8/8/8/6K1 w - - 0 1',
     goal: 'Matt in 2', tip: 'Ein Turm schneidet dem König den Rückweg ab. Der andere gibt Schach.',
+    titleEn: 'Ladder mate', tipEn: 'One rook cuts off the king. The other gives check.',
   },
   {
     title: 'Dame und König', fen: '6k1/8/5K2/8/8/8/8/3Q4 w - - 0 1',
     goal: 'Matt in 2', tip: 'Nimm dem König die Fluchtfelder am Rand. Lass ihm bis zum letzten Schach einen legalen Zug.',
+    titleEn: 'Queen and king', tipEn: 'Take away the king’s escape squares along the edge. Leave it a legal move until the final check.',
   },
   {
     title: 'Turm und König', fen: '6k1/8/5K2/8/8/8/8/R7 w - - 0 1',
     goal: 'Matt in 2', tip: 'Sperre eine Fluchtlinie mit dem Turm. Dein König soll dem anderen direkt gegenüberstehen.',
+    titleEn: 'Rook and king', tipEn: 'Cut off an escape route with the rook. Place your king directly opposite the other king.',
   },
   {
     title: 'Grundreihenmatt', fen: '6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1',
     goal: 'Matt in 1', tip: 'Die eigenen Bauern versperren dem schwarzen König den Weg. Nutze die offene Linie.',
+    titleEn: 'Back-rank mate', tipEn: 'The black king’s own pawns block its escape. Use the open line.',
   },
   {
     title: 'Springer-Gabel', fen: '3q3k/8/8/4N3/8/8/8/6K1 w - - 0 1',
     goal: 'Gabel in 1', tip: 'Greife mit deinem Springer gleichzeitig den König und die Dame an.',
+    titleEn: 'Knight fork', tipEn: 'Use your knight to attack the king and queen at the same time.',
   },
 ] as const
 
