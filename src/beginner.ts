@@ -49,9 +49,9 @@ function afterCapture(game: Chess, from: Square, to: Square, promote: boolean) {
 }
 
 // Material the side to move can win by capturing on `square`, with either side allowed
-// to decline. Standard swap list: always use the least valuable attacker, then let the
-// opponent decide whether recapturing pays off. Pins are ignored on purpose; a depth cap
-// and memoization keep even crowded squares fast.
+// to decline. Standard swap list: always use the least valuable attacker that may
+// legally capture, then let the opponent decide whether recapturing pays off. A depth
+// cap and memoization keep even crowded squares fast.
 function exchange(game: Chess, square: Square, depth = maxExchangeDepth, cache: ExchangeCache = new Map()): number {
   if (depth <= 0) return 0
   const target = game.get(square)
@@ -60,22 +60,18 @@ function exchange(game: Chess, square: Square, depth = maxExchangeDepth, cache: 
   const known = cache.get(key)
   if (known !== undefined) return known
   const side = game.turn()
-  // A king may only capture if the square is not defended by the other side.
-  const defended = game.attackers(square, opposite(side)).length > 0
-  let attacker: Square | undefined
-  let cheapest = Infinity
-  for (const from of game.attackers(square, side)) {
-    const piece = game.get(from)
-    if (!piece || (piece.type === 'k' && defended)) continue
-    if (values[piece.type] < cheapest) { cheapest = values[piece.type]; attacker = from }
-  }
+  // The king captures last.
+  const order = (from: Square) => game.get(from)!.type === 'k' ? Infinity : values[game.get(from)!.type]
   let best = 0
-  if (attacker) {
-    const piece = game.get(attacker)!
+  for (const from of game.attackers(square, side).sort((a, b) => order(a) - order(b))) {
+    const piece = game.get(from)!
     const promote = piece.type === 'p' && square[1] === (side === 'w' ? '8' : '1')
+    const next = afterCapture(game, from, square, promote)
+    // A pinned piece, or a king stepping onto a defended square, cannot capture.
+    if (next.isAttacked(next.findPiece({ type: 'k', color: side })[0], opposite(side))) continue
     const bonus = promote ? values.q - values.p : 0
-    const next = afterCapture(game, attacker, square, promote)
     best = Math.max(0, values[target.type] + bonus - exchange(next, square, depth - 1, cache))
+    break
   }
   cache.set(key, best)
   return best
@@ -87,8 +83,18 @@ export function endangered(game: Chess, color: Color) {
   // Judge every piece as if the opponent were to move.
   const position = new Chess(`${game.fen().split(' ')[0]} ${opposite(color)} - - 0 1`)
   const cache: ExchangeCache = new Map()
-  return game.board().flat().filter(p => p?.color === color && p.type !== 'k' &&
+  const squares = game.board().flat().filter(p => p?.color === color && p.type !== 'k' &&
     exchange(position, p.square, maxExchangeDepth, cache) > 0).map(p => p!.square)
+  // En passant is only possible while the opponent is to move, and takes a pawn
+  // that does not stand on the capturing square.
+  if (game.turn() !== color) {
+    for (const move of game.moves({ verbose: true })) {
+      if (!move.isEnPassant() || gain(move) <= exchange(new Chess(move.after), move.to, maxExchangeDepth, cache)) continue
+      const pawn = `${move.to[0]}${move.from[1]}` as Square
+      if (!squares.includes(pawn)) squares.push(pawn)
+    }
+  }
+  return squares
 }
 
 export function losesMaterial(move: Move) {
