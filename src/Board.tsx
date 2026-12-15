@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Chessground } from '@lichess-org/chessground'
 import type { Dests, SquareClasses } from '@lichess-org/chessground/types'
 import type { Chess, Color, Move, Square } from 'chess.js'
@@ -27,11 +27,14 @@ export function Promotion({ options, play, cancel }: {
     const element = dialog.current
     if (!element || element.open) return
     element.showModal()
+    // Closing hands the focus back to the board.
+    return () => element.close()
   }, [options])
   if (!options.length) return null
   return <dialog ref={dialog} onCancel={cancel}>
     <h2>{t('Bauern umwandeln', 'Promote pawn')}</h2>
     {options.map(m => <button key={m.lan} onClick={() => play([m])}>{t(pieces[m.promotion!], englishPieces[m.promotion!])}</button>)}
+    <button onClick={cancel}>{t('Abbrechen', 'Cancel')}</button>
   </dialog>
 }
 
@@ -62,6 +65,10 @@ function pruneSquares(root: HTMLElement | null) {
 }
 
 export default function Board({ game, flipped, hint, last, play, color, radar, safe }: Props) {
+  const { t } = useLanguage()
+  const [cursor, setCursor] = useState<Square>(color === 'w' ? 'e2' : 'e7')
+  const [spoken, speak] = useState('')
+  const highlights = useRef<SquareClasses>(new Map())
   const root = useRef<HTMLDivElement>(null)
   const board = useRef<ReturnType<typeof Chessground>>(null)
   // Mount directly at the exercise position instead of animating from the initial army.
@@ -96,6 +103,7 @@ export default function Board({ game, flipped, hint, last, play, color, radar, s
     const api = board.current!
     const base: SquareClasses = new Map((radar && !hint && !game.isGameOver() ? endangered(game, color) : [])
       .map(square => [square, 'unguarded']))
+    highlights.current = base
     api.cancelMove()
     api.set({
       fen: game.fen(), check: game.inCheck(),
@@ -125,8 +133,55 @@ export default function Board({ game, flipped, hint, last, play, color, radar, s
     })
   }, [game, last, flipped, play, color, hint, radar, safe])
 
-  return <div className="board">
+  function describe(square: Square) {
+    const piece = game.get(square)
+    if (!piece) return `${square}, ${t('leer', 'empty')}`
+    return `${square}, ${t(pieces[piece.type], englishPieces[piece.type])} ${piece.color === 'w' ? t('weiß', 'white') : t('schwarz', 'black')}`
+  }
+
+  function keyDown(event: KeyboardEvent) {
+    const api = board.current!
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key]
+    if (step) {
+      const turn = flipped ? -1 : 1
+      const clamp = (n: number) => Math.min(7, Math.max(0, n))
+      const file = clamp(cursor.charCodeAt(0) - 97 + step[0] * turn)
+      const rank = clamp(Number(cursor[1]) - 1 + step[1] * turn)
+      const next = `${'abcdefgh'[file]}${rank + 1}` as Square
+      setCursor(next)
+      const target = api.state.selected && api.state.movable.dests?.get(api.state.selected)?.includes(next)
+      speak(`${describe(next)}${target ? `, ${t('mögliches Ziel', 'possible destination')}` : ''}`)
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      const from = api.state.selected
+      const moving = !!from && !!api.state.movable.dests?.get(from)?.includes(cursor)
+      if (from === cursor) deselect()
+      else {
+        api.selectSquare(cursor)
+        speak(moving ? `${from} → ${cursor}` : api.state.selected === cursor
+          ? `${describe(cursor)}, ${t('ausgewählt', 'selected')}` : describe(cursor))
+      }
+    } else if (event.key === 'Escape') deselect()
+    else return
+    event.preventDefault()
+  }
+
+  function deselect() {
+    const api = board.current!
+    api.selectSquare(null)
+    api.set({ highlight: { custom: highlights.current } })
+    speak(t('Auswahl aufgehoben', 'Selection cleared'))
+  }
+
+  const file = cursor.charCodeAt(0) - 97
+  const rank = Number(cursor[1]) - 1
+
+  return <div className="board" tabIndex={0} role="application" onKeyDown={keyDown}
+    onFocus={() => speak(describe(cursor))}
+    aria-label={t('Schachbrett: Pfeiltasten wählen ein Feld, Enter zieht', 'Chessboard: arrow keys pick a square, Enter moves')}>
     <div ref={root} />
+    <span className="cursor" data-square={cursor} aria-hidden
+      style={{ left: `${(flipped ? 7 - file : file) * 12.5}%`, top: `${(flipped ? rank : 7 - rank) * 12.5}%` }} />
+    <span className="sr-only" aria-live="assertive">{spoken}</span>
     <Arrow hint={hint} flipped={flipped} />
   </div>
 }

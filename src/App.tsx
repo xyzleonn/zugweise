@@ -150,11 +150,16 @@ export default function App() {
     saveSession({ moves, level, flipped, coach, color, choice, event, game: gameId, help, notes })
   }, [moves, level, flipped, coach, color, choice, event, gameId, help, notes])
 
+  const persisted = useRef(true)
   const update = useCallback((change: (prev: Progress) => Progress) => {
-    const next = change(latest.current)
-    if (next === latest.current) return
+    // Build on what is stored, so a second tab cannot overwrite newer progress.
+    // Once saving fails, the copy in memory is the newer one.
+    const base = persisted.current ? loadProgress() : latest.current
+    const next = change(base)
+    if (next === base) return
     latest.current = next
-    setStored(saveProgress(next))
+    persisted.current = saveProgress(next)
+    setStored(persisted.current)
     setProgress(next)
   }, [])
 
@@ -241,6 +246,8 @@ export default function App() {
     setMoves(moves.slice(0, count))
   }
   function newGame() {
+    if (!end && moves.some(move => move.color === color) && !window.confirm(
+      t('Laufende Partie verwerfen und neu beginnen?', 'Discard the current game and start a new one?'))) return
     const next = choice === 'random' ? Math.random() < .5 ? 'w' : 'b' : choice
     setColor(next)
     setFlipped(next === 'b')
@@ -361,12 +368,12 @@ export default function App() {
     </main>}
     <dialog ref={dialog}>
       <h2>{t('So spielst du', 'How to play')}<button aria-label={t('Schließen', 'Close')} onClick={() => dialog.current?.close()}><X /></button></h2>
-      <p>{t('Wähle deine Farbe vor „Neue Partie“. Ziehe eine Figur oder klicke erst die Figur und dann ihr Zielfeld an. Brett drehen ändert nur die Ansicht.',
-        'Choose your color before starting a new game. Drag a piece or click it and then its destination. Flipping the board only changes the view.')}</p>
+      <p>{t('Wähle deine Farbe vor „Neue Partie“. Ziehe eine Figur oder klicke erst die Figur und dann ihr Zielfeld an. Brett drehen ändert nur die Ansicht. Mit der Tastatur: Brett mit Tab ansteuern, mit den Pfeiltasten ein Feld wählen, Enter wählt Figur und Zielfeld, Escape hebt die Auswahl auf.',
+        'Choose your color before starting a new game. Drag a piece or click it and then its destination. Flipping the board only changes the view. With a keyboard: Tab to the board, pick a square with the arrow keys, press Enter to select a piece and its destination, and Escape to deselect.')}</p>
       <p>{t('Der Coach vergleicht die Stellung vor und nach deinem Zug. Bei „Ungenau“ oder „Fehler“ kannst du die vorherige Stellung mit einem Hinweis ansehen, den Zug wiederholen oder weiterspielen.',
         'The coach compares positions before and after each move. After an inaccuracy or mistake, you can review the previous position with a hint, retry, or keep playing.')}</p>
-      <p>{t('„Meine Fehler“ speichert Fehler auch bei ausgeschaltetem Coach lokal. Eine Stellung gilt nach dem richtigen Zug oder drei Übungsversuchen als gemeistert. Du kannst sie weiter üben.',
-        'My mistakes saves mistakes locally even when the coach is off. A position counts as mastered after a correct move or three attempts. You can still practice it.')}</p>
+      <p>{t('„Meine Fehler“ speichert Fehler auch bei ausgeschaltetem Coach lokal. Eine Stellung gilt erst nach dem richtigen Zug als gemeistert. Machst du den Fehler in einer Partie erneut, ist sie wieder offen.',
+        'My mistakes saves mistakes locally even when the coach is off. A position counts as mastered only after the correct move. Repeating the mistake in a game reopens it.')}</p>
       <p>{t('Die Stufen 600–1200 orientieren sich an gewerteten Lichess-Partien. Auf Stufe 400 lässt Stockfish bewusst Chancen zu. Unter „Lernen“ übst du die Grundlagen in deinem Tempo.',
         'Levels 600–1200 are based on rated Lichess games. At level 400, Stockfish deliberately gives you opportunities. In Learn, you can practice the basics at your own pace.')}</p>
       <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> · <a href="https://github.com/lichess-org/chessground">Chessground</a> · <a href={`${import.meta.env.BASE_URL}engine/Copying.txt`}>GPLv3</a>

@@ -63,7 +63,7 @@ export function assess(played: Move, before: Evaluation, after: Evaluation): Rev
       const consequence = capture ? `${capture}${check ? t(' und gibt Schach', ' with check') : ''}.`
         : check ? t(`Mit ${move} gibt dein Gegner Schach.`, `Your opponent gives check with ${move}.`)
           : t(`Dein Gegner kann mit ${move} antworten.`, `Your opponent can reply with ${move}.`)
-      if (after.mate && after.mate > 0) return `${consequence} ${t(`Damit erzwingt dein Gegner Matt in ${after.mate} Zügen.`, `Your opponent now forces mate in ${after.mate}.`)}`
+      if (after.mate && after.mate > 0) return `${consequence} ${t(`Damit erzwingt dein Gegner Matt in ${after.mate} ${after.mate === 1 ? 'Zug' : 'Zügen'}.`, `Your opponent now forces mate in ${after.mate}.`)}`
       if (before.mate && before.mate > 0) return before.mate === 1
         ? `${t('Du hast ein Matt in einem Zug übersehen.', 'You missed a mate in one.')} ${consequence}`
         : `${t('Du hast eine erzwungene Mattfolge verpasst.', 'You missed a forced checkmate.')} ${consequence}`

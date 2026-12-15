@@ -30,7 +30,7 @@ const storageKey = 'zugweise:training:v1'
 
 // Keep side to move, castling and en passant, but ignore the move clocks.
 export const positionKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
-export const mastered = (entry: Mistake) => entry.solved || entry.attempts >= 3
+export const mastered = (entry: Mistake) => entry.solved
 
 export function mistakeInGame(entry: Mistake, game: string): Mistake[] {
   if (entry.games && Object.hasOwn(entry.games, game)) {
@@ -96,7 +96,8 @@ export function archive(progress: Progress, review: Review, event: string, game:
   const entry: Mistake = {
     ...move, fen: played.before, color: played.color, event,
     games: { ...games, [game]: move }, count: (old?.count ?? 0) + 1,
-    attempts: old?.attempts ?? 0, solved: old?.solved ?? false,
+    // Repeating the mistake in a game reopens the position.
+    attempts: old?.attempts ?? 0, solved: false,
   }
   return { ...progress, mistakes: [entry, ...progress.mistakes.filter(m => m !== old)] }
 }

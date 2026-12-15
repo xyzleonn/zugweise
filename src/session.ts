@@ -63,7 +63,7 @@ export function loadSession(): Session {
       if (typeof saved.help?.[aid] === 'boolean') session.help[aid] = saved.help[aid]
     }
     if (saved.notes && typeof saved.notes === 'object' && !Array.isArray(saved.notes)) {
-      for (const [id, value] of Object.entries(saved.notes).slice(0, 500)) {
+      for (const [id, value] of Object.entries(saved.notes).slice(-500)) {
         if (validNote(value)) session.notes[id] = value
       }
     }

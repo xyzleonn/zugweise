@@ -1,0 +1,42 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch()
+try {
+const page = await browser.newPage()
+page.setDefaultTimeout(4500)
+const errors=[]
+page.on('pageerror',err=>errors.push(err))
+await page.goto(process.env.ZUGWEISE_URL ?? 'http://localhost:4173/')
+const click=label=>page.getByText(label,{exact:true}).click()
+await page.getByText('Engine bereit').waitFor()
+await click('1200')
+await page.getByRole('switch').click()
+await click('Brett drehen')
+const {x,y,width}=await page.locator('cg-board').boundingBox()
+for (const row of [1.5,3.5]) await page.mouse.click(x+3.5*width/8,y+row*width/8)
+await page.locator('.row').waitFor()
+await page.reload()
+await page.locator('.row b:last-child:not(:empty)').waitFor()
+const moves=await page.locator('.row').innerText()
+assert(moves.includes('e4'))
+await page.reload()
+assert.equal(await page.locator('.row').innerText(),moves)
+assert.equal(await page.getByRole('switch').getAttribute('aria-checked'),'false')
+await page.locator('.orientation-black').waitFor()
+await page.getByText('1200 Elo').waitFor()
+await click('Zurücknehmen')
+await page.reload()
+await page.getByText('Noch keine Züge').waitFor()
+for (const moves of [['g1f3','g8f6','f3g1','f6g8','g1f3','g8f6','f3g1','f6g8'],['e2e4','e7e1']]){
+  await page.evaluate(moves=>localStorage.setItem('zugweise:session:v1',JSON.stringify({moves})),moves)
+  await page.reload()
+  await page.getByText(moves.length===8?'Remis durch Stellungswiederholung.':'Noch keine Züge').waitFor()
+}
+await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('denied')}}))
+await page.reload()
+await page.getByText('Engine bereit').waitFor()
+await click('600')
+await page.getByText('600 Elo').waitFor()
+assert.deepEqual(errors,[])
+console.log('Session OK')
+} finally { await browser.close() }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Chess, type Color, type Move } from 'chess.js'
 import { ArrowRight, BookOpen, Check, CircleCheck, Lightbulb, RotateCcw, UserRound } from 'lucide-react'
 import Board, { Promotion } from './Board'
-import { notation } from './coach'
+import { englishPieces, notation, pieces } from './coach'
 import { checkDrill, drills, mastered, mistakeInGame, type Drill, type Mistake, type Progress } from './training'
 import type { LessonTask } from './lessons'
 import { useLanguage, type Language } from './language'
@@ -10,6 +10,12 @@ import { useLanguage, type Language } from './language'
 const englishGoals = { 'Matt in 1': 'Mate in 1', 'Matt in 2': 'Mate in 2', 'Gabel in 1': 'Fork in 1' }
 const sideName = (color: Color, language: Language) =>
   language === 'en' ? (color === 'w' ? 'White' : 'Black') : (color === 'w' ? 'Weiß' : 'Schwarz')
+
+// Readable form of a stored UCI move, including the promotion piece.
+function moveLabel(lan: string, language: Language) {
+  const piece = lan[4] as keyof typeof pieces | undefined
+  return `${lan.slice(0,2)} → ${lan.slice(2,4)}${piece ? ` (${(language === 'en' ? englishPieces : pieces)[piece]})` : ''}`
+}
 
 interface Props {
   archive: boolean
@@ -72,7 +78,7 @@ export default function Training({ archive, progress, update, resume, game, clea
       <div className="history">
         {tasks.map((entry, i) => <button key={entry.fen} aria-pressed={i === index} onClick={() => select(entry.fen)}>
           <span>{done(entry) ? <Check /> : String(i+1).padStart(2, '0')}</span>
-          <span>{'best' in entry ? `${sideName(entry.color, language)} · ${entry.played.slice(0,2)} → ${entry.played.slice(2)}` : t(entry.title, entry.titleEn)}
+          <span>{'best' in entry ? `${sideName(entry.color, language)} · ${moveLabel(entry.played, language)}` : t(entry.title, entry.titleEn)}
             <small>{'best' in entry ? t(`${entry.count}× gespielt · ${entry.attempts}× geübt`, `${entry.count}× played · ${entry.attempts}× practiced`)
               : t(entry.goal, englishGoals[entry.goal])}</small>
           </span>
@@ -120,7 +126,8 @@ export function Exercise({ task, record, restart, next, list, label }: {
     if (options.length > 1) return promote(options)
     promote([])
     const move = options[0]
-    const outcome = mistake ? move.lan === task.best ? 'solved' : 'wrong'
+    // Any checkmate solves a mistake, even if Stockfish listed a different mating move.
+    const outcome = mistake ? move.lan === task.best || move.san.endsWith('#') ? 'solved' : 'wrong'
       : lesson ? task.check(move, !!last) : checkDrill(task, move, !!last)
     if (mistake || outcome === 'solved') record(outcome === 'solved')
     if (outcome === 'wrong' || outcome === 'stalemate') {
@@ -160,7 +167,7 @@ export function Exercise({ task, record, restart, next, list, label }: {
     <aside>
       <section className="card coach">
         <h2><Lightbulb />{mistake ? t('Dein Fehler', 'Your mistake') : 'Coach'}</h2>
-        <p>{mistake ? `${t('Nach', 'After')} ${task.played.slice(0,2)} → ${task.played.slice(2)}: ${t(task.reason, task.reasonEn ?? 'Stockfish found a better move in this position.')}`
+        <p>{mistake ? `${t('Nach', 'After')} ${moveLabel(task.played, language)}: ${t(task.reason, task.reasonEn ?? 'Stockfish found a better move in this position.')}`
           : t(task.tip, task.tipEn)}</p>
         <p aria-live="polite">{message ? t(...message) : mistake ? t('Finde eine bessere Fortsetzung.', 'Find a better continuation.')
           : lesson ? t('Spiele deinen Zug auf dem Brett.', 'Play your move on the board.')

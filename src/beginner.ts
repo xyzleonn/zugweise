@@ -18,26 +18,6 @@ const opposite = (color: Color): Color => color === 'w' ? 'b' : 'w'
 const own = { p: 'deinen Bauern', n: 'deinen Springer', b: 'deinen Läufer', r: 'deinen Turm', q: 'deine Dame', k: 'deinen König' }
 const freePiece = { p: 'den ungedeckten Bauern', n: 'den ungedeckten Springer', b: 'den ungedeckten Läufer', r: 'den ungedeckten Turm', q: 'die ungedeckte Dame', k: 'den König' }
 
-function cheapestAttacker(game: Chess, square: Square, color: Color) {
-  return game.attackers(square, color).reduce((min, from) => {
-    const piece = game.get(from)
-    // A king cannot win material on a defended square, so it is no cheap attacker.
-    return piece && piece.type !== 'k' ? Math.min(min, values[piece.type]) : min
-  }, Infinity)
-}
-
-// Gefahr heißt: Der Gegner kann die Figur mit Materialgewinn schlagen – ungedeckt
-// oder mit einer billigeren Figur, selbst wenn die eigene Figur gedeckt ist.
-export function endangered(game: Chess, color: Color) {
-  const opponent = opposite(color)
-  return game.board().flat().filter(p => {
-    if (p?.color !== color || p.type === 'k') return false
-    if (!game.isAttacked(p.square, opponent)) return false
-    if (!game.isAttacked(p.square, color)) return true
-    return cheapestAttacker(game, p.square, opponent) < values[p.type]
-  }).map(p => p!.square)
-}
-
 function gain(move: Move) {
   return (move.captured ? values[move.captured] : 0) + (move.promotion ? values[move.promotion] - 1 : 0)
 }
@@ -99,6 +79,16 @@ function exchange(game: Chess, square: Square, depth = maxExchangeDepth, cache: 
   }
   cache.set(key, best)
   return best
+}
+
+// Gefahr heißt: Der Gegner gewinnt durch den Tausch auf diesem Feld Material.
+// Dieselbe Rechnung wie bei „Sichere Züge“, damit sich beide Hilfen nicht widersprechen.
+export function endangered(game: Chess, color: Color) {
+  // Judge every piece as if the opponent were to move.
+  const position = new Chess(`${game.fen().split(' ')[0]} ${opposite(color)} - - 0 1`)
+  const cache: ExchangeCache = new Map()
+  return game.board().flat().filter(p => p?.color === color && p.type !== 'k' &&
+    exchange(position, p.square, maxExchangeDepth, cache) > 0).map(p => p!.square)
 }
 
 export function losesMaterial(move: Move) {

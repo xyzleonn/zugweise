@@ -26,6 +26,7 @@
 | **Brett-Hilfen** | Gefahren-Radar markiert bedrohte eigene Figuren. Sichere Züge warnen vor drohendem Materialverlust. Gegner-Absicht erklärt konkrete Drohungen. |
 | **Lernen** | 17 interaktive Aufgaben in fünf Lektionen sowie fünf Endspiel- und Taktik-Drills. |
 | **Nach der Partie** | Das Partie-Fazit zeigt Ergebnis, Zugbewertungen und die wichtigste Erkenntnis. Im Fehlerarchiv kannst du gezielt Fehler aus dieser Partie üben. |
+| **Bedienung** | Ziehen, Klicken oder Tastatur: Pfeiltasten wählen ein Feld, Enter zieht, Escape hebt die Auswahl auf. |
 | **Aussehen** | Vier Obsidian-Themes: Platinum, Amber, Jade und Amethyst. |
 
 <p align="center">
@@ -67,7 +68,16 @@ npm run build
 npm run preview
 ```
 
-`npm run build` erzeugt den statischen Build in `dist`. Vite kopiert Worker und WASM aus `node_modules/stockfish` und versieht beide mit demselben Content-Hash. [`public/_headers`](public/_headers) setzt die Cache-Regeln und den WASM-MIME-Typ. [`public/404.html`](public/404.html) liefert die eigene Fehlerseite für unbekannte Pfade.
+Tests (Regeln und Browser-Abläufe gegen den Produktions-Build, inklusive der Header aus `public/_headers`):
+
+```sh
+npx playwright-core install chromium-headless-shell  # einmalig
+npm test
+```
+
+Mit `ZUGWEISE_URL=https://zugweise.pages.dev/ node tests/run.mjs` laufen die Browser-Tests gegen das Deployment.
+
+`npm run build` erzeugt den statischen Build in `dist`. Vite kopiert Worker und WASM aus `node_modules/stockfish` und versieht beide mit demselben Content-Hash. [`public/_headers`](public/_headers) setzt die Cache-Regeln, den WASM-MIME-Typ und die Content-Security-Policy. [`public/404.html`](public/404.html) liefert die eigene Fehlerseite für unbekannte Pfade.
 
 **Cloudflare Pages** baut bei jedem Push auf `main` aus `xyzleonn/zugweise`:
 
