@@ -15,6 +15,7 @@ interface Props {
   hint?: Move
   radar?: boolean
   safe?: boolean
+  stars?: Square[]
   play: (moves: Move[]) => void
 }
 
@@ -64,7 +65,7 @@ function pruneSquares(root: HTMLElement | null) {
   }
 }
 
-export default function Board({ game, flipped, hint, last, play, color, radar, safe }: Props) {
+export default function Board({ game, flipped, hint, last, play, color, radar, safe, stars }: Props) {
   const { t } = useLanguage()
   const [cursor, setCursor] = useState<Square>(color === 'w' ? 'e2' : 'e7')
   const [spoken, speak] = useState('')
@@ -103,6 +104,7 @@ export default function Board({ game, flipped, hint, last, play, color, radar, s
     const api = board.current!
     const base: SquareClasses = new Map((radar && !hint && !game.isGameOver() ? endangered(game, color) : [])
       .map(square => [square, 'unguarded']))
+    for (const square of stars ?? []) base.set(square, 'star')
     highlights.current = base
     api.cancelMove()
     api.set({
@@ -131,10 +133,11 @@ export default function Board({ game, flipped, hint, last, play, color, radar, s
         events: { after: (from, to) => play(legal.filter(m => m.from === from && m.to === to)) },
       },
     })
-  }, [game, last, flipped, play, color, hint, radar, safe])
+  }, [game, last, flipped, play, color, hint, radar, safe, stars])
 
   function describe(square: Square) {
     const piece = game.get(square)
+    if (stars?.includes(square)) return `${square}, ${t('Stern', 'star')}`
     if (!piece) return `${square}, ${t('leer', 'empty')}`
     return `${square}, ${t(pieces[piece.type], englishPieces[piece.type])} ${piece.color === 'w' ? t('weiß', 'white') : t('schwarz', 'black')}`
   }

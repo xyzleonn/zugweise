@@ -32,6 +32,8 @@ async function open({ opening = '', mobile = false, ...preferences } = {}) {
 async function move(page, from, to) {
   const board = page.locator('cg-board')
   await board.scrollIntoViewIfNeeded()
+  // Chessground drops its cached position on the scroll event, one frame later.
+  await page.waitForTimeout(100)
   const { x, y, width, height } = await board.boundingBox()
   for (const square of [from, to]) {
     await page.mouse.click(x + (square.charCodeAt(0) - 96.5) * width / 8, y + (8.5 - Number(square[1])) * height / 8)
@@ -85,6 +87,7 @@ try {
   await mate.getByRole('button', { name: 'New game', exact: true }).click()
   await mate.getByText('No moves yet', { exact: true }).waitFor()
   await mate.getByRole('button', { name: 'Learn', exact: true }).click()
+  await mate.getByRole('button', { name: /Piece values/ }).click()
   await move(mate, 'e4', 'd5')
   await mate.getByText('Correct: your pawn wins 1 point.', { exact: true }).waitFor()
   assert.equal(await mate.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)

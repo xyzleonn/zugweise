@@ -6,8 +6,9 @@ const key = 'zugweise:training:v1'
 const browser = await chromium.launch()
 const errors = []
 
-async function open(context) {
+async function open(context, { welcome = false } = {}) {
   const page = await context.newPage()
+  if (!welcome) await page.addInitScript(() => localStorage.setItem('zugweise:welcome:v1', 'done'))
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
   await page.goto(url)
@@ -50,6 +51,7 @@ try {
   const first = await open(context)
   const second = await open(context)
   for (const tab of [first, second]) await tab.getByRole('button', { name: 'Lernen', exact: true }).click()
+  await first.getByRole('button', { name: /Figurenwerte/ }).click()
   await click(first, 'e4', 'd5')
   await first.getByText('Richtig: Dein Bauer gewinnt 1 Punkt.').waitFor()
   await second.getByRole('button', { name: /Drei goldene/ }).click()
@@ -58,6 +60,34 @@ try {
   assert.deepEqual(await second.evaluate(key => JSON.parse(localStorage.getItem(key)).learned, key), ['pawn', 'center'])
   await context.close()
   console.log('Two tabs keep both results')
+
+  context = await fresh()
+  page = await open(context, { welcome: true })
+  await page.getByRole('button', { name: 'Nein, bring es mir bei' }).click()
+  // Every new task, in order, with one solving line each.
+  const lines = [
+    'a1 a5 a5 e5', 'c1 f4 f4 d6', 'd1 d5 d5 g8 g8 g2', 'e1 e2 e2 f3', 'b1 c3 c3 e4 e4 f6', 'e2 e4 e4 e5 e5 e6',
+    'a1 a8', 'e1 d2', 'e4 b1', 'e5 a1', 'g1 g7', 'b1 b7',
+  ]
+  for (const [i, line] of lines.entries()) {
+    const squares = line.split(' ')
+    for (let move = 0; move < squares.length; move += 2) {
+      await click(page, squares[move], squares[move + 1])
+      await page.waitForTimeout(250)
+    }
+    await page.getByText('Gelöst', { exact: true }).waitFor()
+    // The captures chapter in between is covered by the other checks.
+    if (i === 5) await page.getByRole('button', { name: /Schach, Matt, Patt/ }).click()
+    else if (i < lines.length - 1) await page.getByRole('button', { name: 'Weiter' }).click()
+  }
+  await page.getByRole('button', { name: 'Partie', exact: true }).click()
+  assert.equal(await page.getByRole('button', { name: '400', exact: true }).getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('.board-help input:checked').count(), 3)
+  await page.reload()
+  await page.getByText('Engine bereit', { exact: true }).waitFor()
+  assert.equal(await page.locator('dialog[open]').count(), 0, 'the question is asked once')
+  await context.close()
+  console.log('First visit: beginner path and all new lessons OK')
 
   context = await fresh()
   page = await open(context)

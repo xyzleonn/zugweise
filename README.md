@@ -24,7 +24,8 @@
 | --- | --- |
 | **Partie** | Fünf Spielstufen von 400 bis 1200 Elo als Orientierung; spoilerfreier Coach mit Zugbewertung, Hinweisen auf Wunsch und der Möglichkeit, einen Zug erneut zu versuchen. |
 | **Brett-Hilfen** | Gefahren-Radar markiert bedrohte eigene Figuren. Sichere Züge warnen vor drohendem Materialverlust. Gegner-Absicht erklärt konkrete Drohungen. |
-| **Lernen** | 17 interaktive Aufgaben in fünf Lektionen sowie fünf Endspiel- und Taktik-Drills. |
+| **Erster Besuch** | Wer die Regeln noch nicht kennt, startet bei den Zugregeln; die Partie steht dann auf Stufe 400 mit allen Brett-Hilfen. |
+| **Lernen** | 29 interaktive Aufgaben in sieben Lektionen, von den Zugregeln über Schach, Matt und Patt bis zu Gabeln, sowie fünf Endspiel- und Taktik-Drills. |
 | **Nach der Partie** | Das Partie-Fazit zeigt Ergebnis, Zugbewertungen und die wichtigste Erkenntnis. Im Fehlerarchiv kannst du gezielt Fehler aus dieser Partie üben. |
 | **Bedienung** | Ziehen, Klicken oder Tastatur: Pfeiltasten wählen ein Feld, Enter zieht, Escape hebt die Auswahl auf. |
 | **Aussehen** | Vier Obsidian-Themes: Platinum, Amber, Jade und Amethyst. |

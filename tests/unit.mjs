@@ -34,6 +34,20 @@ try {
   // Without the pin the knight recaptures.
   assert.equal(free('7k/6p1/5n2/3p2B1/4P3/8/8/6K1 w - - 0 1'), undefined)
 
+  // Every lesson task must be solvable from its position.
+  const { lessons } = await server.ssrLoadModule('/src/lessons.ts')
+  const tasks = lessons.flatMap(lesson => lesson.tasks)
+  assert.equal(new Set(tasks.map(task => task.id)).size, tasks.length)
+  for (const task of tasks.filter(task => !task.stars)) {
+    const moves = new Chess(task.fen).moves({ verbose: true })
+    assert(moves.some(move => task.check(move, false) !== 'wrong' && task.check(move, false) !== 'stalemate'), task.id)
+  }
+  const stalemate = tasks.find(task => task.id === 'stalemate')
+  assert.equal(stalemate.check(new Chess(stalemate.fen).moves({ verbose: true }).find(m => m.lan === 'b1b6')), 'stalemate')
+  for (const id of ['escape-move', 'escape-block', 'escape-capture']) {
+    assert(new Chess(tasks.find(task => task.id === id).fen).inCheck(), id)
+  }
+
   const played = new Chess().move('f3')
   const best = new Chess().move('e4')
   const review = { played, best, text: 'x', textEn: 'x' }

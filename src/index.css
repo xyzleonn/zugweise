@@ -144,6 +144,8 @@ square.move-dest.risky, square.move-dest.risky.oc {
   background: radial-gradient(circle, transparent 46%, #f5bc65 48% 52%, transparent 54%);
   box-shadow: none;
 }
+square.star { z-index: 1 }
+square.star::after { content: '★'; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--size) / 13); color: #fbbf24; text-shadow: 0 1px 3px #000 }
 square.unguarded { z-index: 3 }
 square.unguarded::after {
   content: ''; position: absolute; top: 9%; right: 9%; width: 10%; aspect-ratio: 1;
@@ -283,6 +285,8 @@ dialog { max-width: min(90vw, 440px); color: inherit; padding: 26px }
 dialog::backdrop { background: #0009 }
 dialog h2 button { margin-left: auto }
 dialog > button { padding: 10px; margin-top: 12px; background: var(--outline) }
+dialog .primary { background: var(--accent); color: #070a0e }
+.welcome > button { width: 100% }
 dialog a { color: var(--accent-text); font-size: 13px }
 @media (hover: hover) {
   nav button[aria-pressed=false]:hover, .exercises button[aria-pressed=false]:hover, #themes button:hover { background: var(--surface) }

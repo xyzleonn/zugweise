@@ -1,4 +1,4 @@
-import { DEFAULT_POSITION, type Move } from 'chess.js'
+import { Chess, DEFAULT_POSITION, type Move, type Square } from 'chess.js'
 import { checkDrill, drills } from './training'
 
 interface LessonTask {
@@ -10,6 +10,8 @@ interface LessonTask {
   tipEn: string
   success: string
   successEn: string
+  // Collect these squares with one piece; the opponent does not move.
+  stars?: Square[]
   check: (move: Move, second: boolean) => 'solved' | 'wrong' | 'stalemate' | Move
 }
 export type { LessonTask }
@@ -36,7 +38,78 @@ function step(id: keyof typeof englishSteps, title: string, fen: string, tip: st
   return { id, title, titleEn, fen, tip, tipEn, success, successEn, check: move => moves.includes(move.lan) ? 'solved' : 'wrong' }
 }
 
+function collect(id: string, title: string, titleEn: string, fen: string, stars: Square[], tip: string, tipEn: string,
+  success: string, successEn: string): LessonTask {
+  return { id, title, titleEn, fen, stars, tip, tipEn, success, successEn, check: () => 'wrong' }
+}
+
+function goal(id: string, title: string, titleEn: string, fen: string, tip: string, tipEn: string,
+  success: string, successEn: string, check: LessonTask['check']): LessonTask {
+  return { id, title, titleEn, fen, tip, tipEn, success, successEn, check }
+}
+
+// Every legal move leaves check, so the position itself enforces the way out.
+const anyMove = () => 'solved' as const
+const mateOrStalemate = (move: Move) => move.san.endsWith('#') ? 'solved'
+  : new Chess(move.after).isStalemate() ? 'stalemate' : 'wrong'
+
+const movement: LessonTask[] = [
+  collect('move-rook', 'Der Turm', 'The rook', '8/8/8/8/8/8/8/R7 w - - 0 1', ['a5', 'e5'],
+    'Ziel im Schach ist, den gegnerischen König mattzusetzen. Dafür lernst du zuerst die Figuren. Der Turm zieht beliebig weit geradeaus: hoch, runter oder zur Seite. Sammle beide Sterne.',
+    'The goal of chess is to checkmate the opposing king. First, learn the pieces. The rook moves any distance in a straight line: up, down or sideways. Collect both stars.',
+    'Geschafft! Der Turm zieht immer gerade.', 'Done! The rook always moves in straight lines.'),
+  collect('move-bishop', 'Der Läufer', 'The bishop', '8/8/8/8/8/8/8/2B5 w - - 0 1', ['f4', 'd6'],
+    'Der Läufer zieht beliebig weit schräg. Er bleibt deshalb immer auf derselben Feldfarbe. Sammle beide Sterne.',
+    'The bishop moves any distance diagonally, so it always stays on the same square color. Collect both stars.',
+    'Geschafft! Der Läufer zieht immer schräg.', 'Done! The bishop always moves diagonally.'),
+  collect('move-queen', 'Die Dame', 'The queen', '8/8/8/8/8/8/8/3Q4 w - - 0 1', ['d5', 'g8', 'g2'],
+    'Die Dame kann wie ein Turm und wie ein Läufer ziehen: gerade und schräg. Sammle alle Sterne.',
+    'The queen moves like a rook and like a bishop: straight and diagonally. Collect all the stars.',
+    'Geschafft! Die Dame ist deine stärkste Figur.', 'Done! The queen is your most powerful piece.'),
+  collect('move-king', 'Der König', 'The king', '8/8/8/8/8/8/8/4K3 w - - 0 1', ['e2', 'f3'],
+    'Der König zieht genau ein Feld in jede Richtung. Er ist die wichtigste Figur und darf nie angegriffen stehen bleiben. Sammle beide Sterne.',
+    'The king moves exactly one square in any direction. It is the most important piece and must never stay under attack. Collect both stars.',
+    'Geschafft! Der König zieht immer nur ein Feld.', 'Done! The king only ever moves one square.'),
+  collect('move-knight', 'Der Springer', 'The knight', '8/8/8/8/8/8/8/1N6 w - - 0 1', ['c3', 'e4', 'f6'],
+    'Der Springer zieht wie ein L: zwei Felder geradeaus und eins zur Seite. Er darf über andere Figuren springen. Sammle alle Sterne.',
+    'The knight moves in an L: two squares straight and one to the side. It can jump over other pieces. Collect all the stars.',
+    'Geschafft! Kein anderer kann springen.', 'Done! No other piece can jump.'),
+  collect('move-pawn', 'Der Bauer', 'The pawn', '8/8/8/8/8/8/4P3/8 w - - 0 1', ['e4', 'e5', 'e6'],
+    'Der Bauer zieht nur vorwärts, ein Feld. Von seinem Startfeld darf er auch zwei Felder ziehen. Schlagen kann er nur schräg nach vorne. Sammle alle Sterne.',
+    'The pawn only moves forward, one square. From its starting square it may also move two. It captures diagonally forward. Collect all the stars.',
+    'Geschafft! Ein Bauer geht nie zurück.', 'Done! A pawn never moves backwards.'),
+]
+
+const checkAndMate: LessonTask[] = [
+  goal('give-check', 'Schach geben', 'Give check', '4k3/8/8/8/8/8/8/R5K1 w - - 0 1',
+    '„Schach“ heißt: Der König wird angegriffen. Greife den schwarzen König mit deinem Turm an.',
+    '“Check” means the king is under attack. Attack the black king with your rook.',
+    'Schach! Schwarz muss jetzt sofort darauf reagieren.', 'Check! Black has to respond right away.',
+    move => /[+#]$/.test(move.san) ? 'solved' : 'wrong'),
+  goal('escape-move', 'Ausweg 1: Wegziehen', 'Way out 1: move away', '4r1k1/8/8/8/8/8/8/4K3 w - - 0 1',
+    'Dein König steht im Schach. Es gibt drei Auswege. Der erste: Ziehe den König auf ein Feld, das der Turm nicht angreift.',
+    'Your king is in check. There are three ways out. The first: move the king to a square the rook does not attack.',
+    'Gut: Dein König ist aus dem Schach entkommen.', 'Good: your king has escaped the check.', anyMove),
+  goal('escape-block', 'Ausweg 2: Blocken', 'Way out 2: block', '4k3/8/8/8/4B3/8/6PP/r6K w - - 0 1',
+    'Dein König kann nicht wegziehen. Der zweite Ausweg: Stelle eine Figur zwischen den Angreifer und deinen König.',
+    'Your king cannot move. The second way out: put a piece between the attacker and your king.',
+    'Gut: Der Läufer versperrt dem Turm den Weg.', 'Good: the bishop stands in the rook’s way.', anyMove),
+  goal('escape-capture', 'Ausweg 3: Schlagen', 'Way out 3: capture', '4k3/8/8/4B3/8/8/6PP/r6K w - - 0 1',
+    'Der dritte Ausweg: Schlage die Figur, die Schach gibt.',
+    'The third way out: capture the piece that is giving check.',
+    'Gut: Ohne Angreifer gibt es kein Schach.', 'Good: with the attacker gone, there is no check.', anyMove),
+  goal('mate', 'Schachmatt', 'Checkmate', '7k/8/5K2/8/8/8/8/6Q1 w - - 0 1',
+    '„Schachmatt“ heißt: Der König steht im Schach und hat keinen der drei Auswege. Dann ist die Partie gewonnen. Setze matt.',
+    '“Checkmate” means the king is in check and none of the three ways out works. That wins the game. Deliver checkmate.',
+    'Schachmatt! Du hast die Partie gewonnen.', 'Checkmate! You have won the game.', mateOrStalemate),
+  goal('stalemate', 'Vorsicht, Patt', 'Beware of stalemate', 'k7/8/2K5/8/8/8/8/1Q6 w - - 0 1',
+    '„Patt“ heißt: Der Gegner ist am Zug, steht nicht im Schach, hat aber keinen erlaubten Zug. Das ist nur Remis, also unentschieden. Setze matt, ohne pattzusetzen.',
+    '“Stalemate” means your opponent has no legal move but is not in check. That is only a draw. Checkmate without stalemating.',
+    'Matt statt Patt. Gib dem gegnerischen König Schach, wenn er keine Felder mehr hat.', 'Mate, not stalemate. When the king has no squares left, make sure it is in check.', mateOrStalemate),
+]
+
 export const lessons = [
+  { title: 'So ziehen die Figuren', titleEn: 'How the pieces move', tasks: movement },
   { title: 'Figurenwerte & Schlagen', titleEn: 'Piece values & captures', tasks: [
     step('pawn', 'Bauer · 1 Punkt', '7k/8/8/3p4/4P3/8/8/K7 w - - 0 1',
       'Ein Bauer zieht geradeaus, schlägt aber ein Feld diagonal nach vorne. Schlage den schwarzen Bauern.', 'Richtig: Dein Bauer gewinnt 1 Punkt.', 'e4d5'),
@@ -49,6 +122,7 @@ export const lessons = [
     step('queen', 'Dame · 9 Punkte', '7k/8/6q1/8/8/3Q4/8/K7 w - - 0 1',
       'Die Dame zieht wie Turm und Läufer. Schlage die schwarze Dame. Der König zieht nur ein Feld und hat keinen Punktwert: Er darf nie geschlagen werden.', 'Richtig: Die Dame ist mit 9 Punkten die wertvollste schlagbare Figur.', 'd3g6'),
   ] },
+  { title: 'Schach, Matt, Patt', titleEn: 'Check, mate, stalemate', tasks: checkAndMate },
   { title: 'Drei goldene Eröffnungsregeln', titleEn: 'Three golden opening rules', tasks: [
     step('center', '1 · Zentrum besetzen', DEFAULT_POSITION,
       'Spiele einen der beiden mittleren Bauern zwei Felder vor. Im Zentrum kontrolliert er wichtige Felder.', 'Gut: Du besetzt das Zentrum und öffnest eine Linie für einen Läufer.', 'e2e4', 'd2d4'),

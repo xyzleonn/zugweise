@@ -6,6 +6,7 @@ import Board, { Promotion } from './Board'
 import Training from './TrainingPage'
 import LearningPage from './LearningPage'
 import ThemePicker from './ThemePicker'
+import Welcome from './Welcome'
 import { pieceArt } from './pieceArt'
 import { archive, loadProgress, saveProgress, type Progress } from './training'
 import { createEngine, levels, type Evaluation, type Level } from './engine'
@@ -378,6 +379,11 @@ export default function App() {
         'Levels 600–1200 are based on rated Lichess games. At level 400, Stockfish deliberately gives you opportunities. In Learn, you can practice the basics at your own pace.')}</p>
       <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> · <a href="https://github.com/lichess-org/chessground">Chessground</a> · <a href={`${import.meta.env.BASE_URL}engine/Copying.txt`}>GPLv3</a>
     </dialog>
+    <Welcome toggleLanguage={() => setLanguage(language === 'de' ? 'en' : 'de')} beginner={() => {
+      setMode('Lernen')
+      setLevel(400)
+      setHelp({ radar: true, safe: true, intent: true })
+    }} />
     <Promotion options={promotion} play={play} cancel={() => { promote([]); rewind(moves.length) }} />
   </LanguageContext.Provider>
 }

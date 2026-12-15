@@ -89,6 +89,9 @@ export default function Training({ archive, progress, update, resume, game, clea
   />
 }
 
+// Movement tasks show a single piece without kings, which is no legal chess position.
+const load = (fen: string) => new Chess(fen, { skipValidation: true })
+
 export function Exercise({ task, record, restart, next, list, label }: {
   task: Drill | Mistake | LessonTask
   record: (correct: boolean) => void
@@ -98,7 +101,7 @@ export function Exercise({ task, record, restart, next, list, label }: {
   label?: string
 }) {
   const { language, t } = useLanguage()
-  const [game, setGame] = useState(() => new Chess(task.fen))
+  const [game, setGame] = useState(() => load(task.fen))
   const [reply, setReply] = useState<Move>()
   const [last, setLast] = useState<Move>()
   const [promotion, promote] = useState<Move[]>([])
@@ -106,6 +109,7 @@ export function Exercise({ task, record, restart, next, list, label }: {
   const [message, setMessage] = useState<[string, string]>()
   const mistake = 'best' in task
   const lesson = 'id' in task
+  const [stars, setStars] = useState(lesson ? task.stars : undefined)
   const color = mistake ? task.color : task.fen.split(' ')[1] === 'b' ? 'b' : 'w'
   const title = mistake ? t('Finde den besten Zug', 'Find the best move') : t(task.title, task.titleEn)
 
@@ -126,6 +130,19 @@ export function Exercise({ task, record, restart, next, list, label }: {
     if (options.length > 1) return promote(options)
     promote([])
     const move = options[0]
+    if (lesson && stars) {
+      const left = stars.filter(square => square !== move.to)
+      // The opponent does not move, so it stays your turn.
+      setGame(load(`${move.after.split(' ')[0]} ${color} - - 0 1`))
+      setLast(move)
+      setStars(left)
+      if (left.length) return setMessage(left.length < stars.length
+        ? [`Stern eingesammelt! Noch ${left.length}.`, `Star collected! ${left.length} to go.`]
+        : [`Weiter zu den Sternen. Noch ${left.length}.`, `Keep going. ${left.length} to go.`])
+      record(true)
+      solve(true)
+      return setMessage([task.success, task.successEn])
+    }
     // Any checkmate solves a mistake, even if Stockfish listed a different mating move.
     const outcome = mistake ? move.lan === task.best || move.san.endsWith('#') ? 'solved' : 'wrong'
       : lesson ? task.check(move, !!last) : checkDrill(task, move, !!last)
@@ -157,7 +174,7 @@ export function Exercise({ task, record, restart, next, list, label }: {
       <div className="player"><span className="avatar"><BookOpen /></span>{title}
         <span className="sub">{label ?? (mistake ? t('1 Zug', '1 move') : lesson ? undefined : t(task.goal, englishGoals[task.goal]))}</span>
       </div>
-      <Board game={game} flipped={color === 'b'} color={color} last={last} play={play}/>
+      <Board game={game} flipped={color === 'b'} color={color} last={last} play={play} stars={stars}/>
       <div className="player"><span className="avatar human"><UserRound /></span>{t('Du', 'You')}
         <span className="sub">{sideName(color, language)}</span>
         <span className="turn">{solved ? <CircleCheck /> : <i />}{solved ? t('Gelöst', 'Solved') : reply

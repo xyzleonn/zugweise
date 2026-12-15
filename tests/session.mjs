@@ -6,6 +6,7 @@ const page = await browser.newPage()
 page.setDefaultTimeout(4500)
 const errors=[]
 page.on('pageerror',err=>errors.push(err))
+await page.addInitScript(()=>localStorage.setItem('zugweise:welcome:v1','done'))
 await page.goto(process.env.ZUGWEISE_URL ?? 'http://localhost:4173/')
 const click=label=>page.getByText(label,{exact:true}).click()
 await page.getByText('Engine bereit').waitFor()
