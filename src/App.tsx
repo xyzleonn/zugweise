@@ -172,14 +172,15 @@ export default function App() {
     const log = history.current
     if (!log) return
     // Keep the latest move visible when coach feedback changes the available log height.
-    let height = log.clientHeight
+    let bottom = log.scrollHeight - log.clientHeight
     const observer = new ResizeObserver(() => {
-      if (log.scrollHeight - log.scrollTop <= height + 1) log.scrollTop = log.scrollHeight
-      height = log.clientHeight
+      if (log.scrollTop >= bottom - 1) log.scrollTop = log.scrollHeight
+      bottom = log.scrollHeight - log.clientHeight
     })
     observer.observe(log)
+    if (log.lastElementChild) observer.observe(log.lastElementChild)
     return () => observer.disconnect()
-  }, [mode])
+  }, [moves, mode])
 
   useEffect(() => {
     if (!analyzing || status !== 'ready') return
