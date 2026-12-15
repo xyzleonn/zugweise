@@ -27,7 +27,7 @@ export interface Evaluation { move: string, cp: number, mate?: number, pv?: stri
 type Search = { moves: string[], level?: Level, done: (result: Evaluation) => void }
 
 export function createEngine(status: (state: 'ready' | 'error') => void) {
-  const worker = new Worker(`${import.meta.env.BASE_URL}engine/stockfish-18-lite-single.js`)
+  const worker = new Worker(`${import.meta.env.BASE_URL}engine/${__ENGINE__}.js`)
   const send = (line: string) => worker.postMessage(line)
   let ready = false
   let active: Partial<Search> | undefined
