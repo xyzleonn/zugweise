@@ -145,7 +145,7 @@ square.move-dest.risky, square.move-dest.risky.oc {
   box-shadow: none;
 }
 square.star { z-index: 1 }
-square.star::after { content: '★'; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--size) / 13); color: #fbbf24; text-shadow: 0 1px 3px #000 }
+square.star::after { content: ''; position: absolute; inset: 7%; background: center/contain no-repeat }
 square.unguarded { z-index: 3 }
 square.unguarded::after {
   content: ''; position: absolute; top: 9%; right: 9%; width: 10%; aspect-ratio: 1;

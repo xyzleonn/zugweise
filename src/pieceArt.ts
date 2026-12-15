@@ -158,6 +158,51 @@ function artwork(side: Color, role: PieceSymbol) {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
+// A puffy star with rounded tips, centred on (50, cy).
+function starPath(cy: number, outer: number, inner: number) {
+  const points = Array.from({ length: 10 }, (_, i) => {
+    const angle = Math.PI * (i / 5 - .5)
+    const radius = i % 2 ? inner : outer
+    return [50 + radius * Math.cos(angle), cy + radius * Math.sin(angle)]
+  })
+  // Round every corner by curving from the middle of one edge to the next.
+  const towards = (from: number[], to: number[], share: number) =>
+    from.map((n, axis) => (n + (to[axis] - n) * share).toFixed(1)).join(' ')
+  return points.map((point, i) => {
+    const share = i % 2 ? .24 : .34
+    const before = towards(point, points[(i + 9) % 10], share)
+    return `${i ? 'L' : 'M'}${before}Q${towards(point, point, 0)} ${towards(point, points[(i + 1) % 10], share)}`
+  }).join('') + 'Z'
+}
+
+// Lesson goals, lit like the pieces.
+function starArt() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <defs>
+      <radialGradient id="face" cx=".5" cy=".5" fx=".3" fy=".2" r=".62">
+        <stop stop-color="#fff3bd"/><stop offset=".42" stop-color="#ffd04d"/>
+        <stop offset=".86" stop-color="#f2a51f"/><stop offset="1" stop-color="#e08a12"/>
+      </radialGradient>
+      <linearGradient id="side" x2="0" y2="1">
+        <stop offset=".3" stop-color="#d98a14"/><stop offset="1" stop-color="#8f4d08"/>
+      </linearGradient>
+      <radialGradient id="gloss">
+        <stop stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="soft" x="-30%" y="-150%" width="160%" height="400%"><feGaussianBlur stdDeviation="2.5 1.65"/></filter>
+      <filter id="puff" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>
+    </defs>
+    <ellipse cx="51" cy="87" rx="27" ry="4.5" fill="#050810" opacity=".45" filter="url(#soft)"/>
+    <path d="${starPath(53, 39, 22)}" fill="url(#side)"/>
+    <path d="${starPath(48, 39, 22)}" fill="url(#face)"/>
+    <path d="${starPath(47, 24, 14)}" fill="#ffe27a" opacity=".65" filter="url(#puff)"/>
+    <ellipse cx="41" cy="36" rx="10" ry="6" transform="rotate(-38 41 36)" fill="url(#gloss)"/>
+    <ellipse cx="50" cy="19" rx="3.5" ry="5" fill="url(#gloss)"/>
+    <ellipse cx="24" cy="39" rx="6" ry="2.6" transform="rotate(14 24 39)" fill="url(#gloss)"/>
+  </svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
 const roles = { p: 'pawn', r: 'rook', n: 'knight', b: 'bishop', q: 'queen', k: 'king' }
 export const pieceArt = { w: {} as Record<PieceSymbol, string>, b: {} as Record<PieceSymbol, string> }
 
@@ -170,6 +215,7 @@ export function installPieces() {
       rules.push(`.cg-wrap piece.${side === 'w' ? 'white' : 'black'}.${roles[role]}{background-image:url("${url}")}`)
     }
   }
+  rules.push(`square.star::after{background-image:url("${starArt()}")}`)
   const style = document.createElement('style')
   style.textContent = rules.join('\n')
   document.head.append(style)
