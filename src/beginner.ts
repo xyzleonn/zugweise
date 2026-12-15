@@ -109,13 +109,10 @@ export function losesMaterial(move: Move) {
 }
 
 export function freeCapture(game: Chess, minimum = 1) {
-  const cache: ExchangeCache = new Map()
-  return game.moves({ verbose: true }).filter(m => {
-    if (!m.captured || values[m.captured] < minimum) return false
-    const enemy = opposite(m.color)
-    const target = m.isEnPassant() ? `${m.to[0]}${m.from[1]}` as Square : m.to
-    return !game.isAttacked(target, enemy) && !exchange(new Chess(m.after), m.to, maxExchangeDepth, cache)
-  }).sort((a, b) => gain(b) - gain(a))[0]
+  // Free means no legal recapture, so a pinned piece does not count as a defender.
+  return game.moves({ verbose: true }).filter(m => m.captured && values[m.captured] >= minimum &&
+    !new Chess(m.after).moves({ verbose: true }).some(reply => reply.to === m.to))
+    .sort((a, b) => gain(b) - gain(a))[0]
 }
 
 export function freeCaptureText(move: Move, language: Language) {

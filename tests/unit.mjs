@@ -4,7 +4,7 @@ import { createServer } from 'vite'
 
 const server = await createServer({ configFile: false, logLevel: 'error', server: { middlewareMode: true, ws: false } })
 try {
-  const { endangered, losesMaterial } = await server.ssrLoadModule('/src/beginner.ts')
+  const { endangered, freeCapture, losesMaterial } = await server.ssrLoadModule('/src/beginner.ts')
   const { archive, mastered } = await server.ssrLoadModule('/src/training.ts')
   const { assess } = await server.ssrLoadModule('/src/coach.ts')
 
@@ -27,6 +27,12 @@ try {
   assert.deepEqual(radar('8/8/8/8/3k4/3P4/8/3R2K1 w - - 0 1'), [])
   // En passant right after a double step.
   assert(radar('4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1').includes('e4'))
+
+  const free = fen => freeCapture(new Chess(fen))?.lan
+  // exd5: the only defender, the knight on f6, is pinned by the bishop.
+  assert.equal(free('3k4/6p1/5n2/3p2B1/4P3/8/8/6K1 w - - 0 1'), 'e4d5')
+  // Without the pin the knight recaptures.
+  assert.equal(free('7k/6p1/5n2/3p2B1/4P3/8/8/6K1 w - - 0 1'), undefined)
 
   const played = new Chess().move('f3')
   const best = new Chess().move('e4')
