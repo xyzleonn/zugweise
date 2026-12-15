@@ -12,6 +12,8 @@ interface LessonTask {
   successEn: string
   // Collect these squares with one piece; the opponent does not move.
   stars?: Square[]
+  // The opponent's move that led to this position, highlighted on the board.
+  previous?: { from: Square, to: Square }
   check: (move: Move, second: boolean) => 'solved' | 'wrong' | 'stalemate' | Move
 }
 export type { LessonTask }
@@ -108,6 +110,19 @@ const checkAndMate: LessonTask[] = [
     'Matt statt Patt. Gib dem gegnerischen König Schach, wenn er keine Felder mehr hat.', 'Mate, not stalemate. When the king has no squares left, make sure it is in check.', mateOrStalemate),
 ]
 
+const specialRules: LessonTask[] = [
+  { ...goal('en-passant', 'En passant', 'En passant', '7k/8/8/3pP3/8/8/8/K7 w - d6 0 2',
+    'Schwarz ist gerade mit dem Bauern zwei Felder an deinem vorbeigezogen. Jetzt, und nur in diesem Zug, darfst du ihn schlagen, als wäre er nur ein Feld gegangen: Ziehe deinen Bauern schräg nach d6.',
+    'Black’s pawn has just moved two squares past yours. Right now, and only on this turn, you may capture it as if it had moved one square: move your pawn diagonally to d6.',
+    'Richtig: Das heißt „en passant“, im Vorbeigehen.', 'Correct: this is called “en passant”, in passing.',
+    move => move.isEnPassant() ? 'solved' : 'wrong'), previous: { from: 'd7', to: 'd5' } },
+  goal('promotion', 'Umwandlung', 'Promotion', '8/4P2k/8/8/8/8/8/K7 w - - 0 1',
+    'Erreicht ein Bauer die letzte Reihe, wird er zu einer Dame, einem Turm, Läufer oder Springer. Ziehe nach e8 und wähle die Dame.',
+    'A pawn that reaches the last rank becomes a queen, rook, bishop or knight. Move to e8 and choose the queen.',
+    'Aus deinem Bauern ist eine Dame geworden. Meistens ist sie die beste Wahl.', 'Your pawn is now a queen. That is usually the best choice.',
+    move => move.promotion === 'q' ? 'solved' : 'wrong'),
+]
+
 export const lessons = [
   { title: 'So ziehen die Figuren', titleEn: 'How the pieces move', tasks: movement },
   { title: 'Figurenwerte & Schlagen', titleEn: 'Piece values & captures', tasks: [
@@ -123,6 +138,7 @@ export const lessons = [
       'Die Dame zieht wie Turm und Läufer. Schlage die schwarze Dame. Der König zieht nur ein Feld und hat keinen Punktwert: Er darf nie geschlagen werden.', 'Richtig: Die Dame ist mit 9 Punkten die wertvollste schlagbare Figur.', 'd3g6'),
   ] },
   { title: 'Schach, Matt, Patt', titleEn: 'Check, mate, stalemate', tasks: checkAndMate },
+  { title: 'Sonderregeln', titleEn: 'Special rules', tasks: specialRules },
   { title: 'Drei goldene Eröffnungsregeln', titleEn: 'Three golden opening rules', tasks: [
     step('center', '1 · Zentrum besetzen', DEFAULT_POSITION,
       'Spiele einen der beiden mittleren Bauern zwei Felder vor. Im Zentrum kontrolliert er wichtige Felder.', 'Gut: Du besetzt das Zentrum und öffnest eine Linie für einen Läufer.', 'e2e4', 'd2d4'),

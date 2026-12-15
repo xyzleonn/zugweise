@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Chess, type Color, type Move } from 'chess.js'
 import { ArrowRight, BookOpen, Check, CircleCheck, Lightbulb, RotateCcw, UserRound } from 'lucide-react'
 import Board, { Promotion } from './Board'
@@ -111,6 +111,12 @@ export function Exercise({ task, record, restart, next, list, label }: {
   const lesson = 'id' in task
   const [stars, setStars] = useState(lesson ? task.stars : undefined)
   const color = mistake ? task.color : task.fen.split(' ')[1] === 'b' ? 'b' : 'w'
+  const area = useRef<HTMLElement>(null)
+
+  // On small screens the task list sits below the board: bring a new task into view.
+  useEffect(() => {
+    if (area.current!.getBoundingClientRect().top < 0) area.current!.scrollIntoView()
+  }, [])
   const title = mistake ? t('Finde den besten Zug', 'Find the best move') : t(task.title, task.titleEn)
 
   useEffect(() => {
@@ -170,11 +176,11 @@ export function Exercise({ task, record, restart, next, list, label }: {
   }
 
   return <main className="training">
-    <section className="game" aria-label={t('Trainingsbrett', 'Practice board')}>
+    <section ref={area} className="game" aria-label={t('Trainingsbrett', 'Practice board')}>
       <div className="player"><span className="avatar"><BookOpen /></span>{title}
         <span className="sub">{label ?? (mistake ? t('1 Zug', '1 move') : lesson ? undefined : t(task.goal, englishGoals[task.goal]))}</span>
       </div>
-      <Board game={game} flipped={color === 'b'} color={color} last={last} play={play} stars={stars}/>
+      <Board game={game} flipped={color === 'b'} color={color} last={last ?? (lesson ? task.previous : undefined)} play={play} stars={stars}/>
       <div className="player"><span className="avatar human"><UserRound /></span>{t('Du', 'You')}
         <span className="sub">{sideName(color, language)}</span>
         <span className="turn">{solved ? <CircleCheck /> : <i />}{solved ? t('Gelöst', 'Solved') : reply

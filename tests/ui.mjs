@@ -67,7 +67,7 @@ try {
   // Every new task, in order, with one solving line each.
   const lines = [
     'a1 a5 a5 e5', 'c1 f4 f4 d6', 'd1 d5 d5 g8 g8 g2', 'e1 e2 e2 f3', 'b1 c3 c3 e4 e4 f6', 'e2 e4 e4 e5 e5 e6',
-    'a1 a8', 'e1 d2', 'e4 b1', 'e5 a1', 'g1 g7', 'b1 b7',
+    'a1 a8', 'e1 d2', 'e4 b1', 'e5 a1', 'g1 g7', 'b1 b7', 'e5 d6', 'e7 e8',
   ]
   for (const [i, line] of lines.entries()) {
     const squares = line.split(' ')
@@ -75,6 +75,7 @@ try {
       await click(page, squares[move], squares[move + 1])
       await page.waitForTimeout(250)
     }
+    if (await page.locator('dialog[open]').count()) await page.getByRole('button', { name: 'Dame', exact: true }).click()
     await page.getByText('Gelöst', { exact: true }).waitFor()
     // The captures chapter in between is covered by the other checks.
     if (i === 5) await page.getByRole('button', { name: /Schach, Matt, Patt/ }).click()
@@ -105,6 +106,13 @@ try {
   await page.getByText('Noch keine Züge').waitFor()
   assert.equal(asked, 2)
   console.log('Keyboard move and new-game confirmation OK')
+
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.getByRole('button', { name: 'Lernen', exact: true }).click()
+  await page.getByRole('button', { name: /Sonderregeln/ }).click()
+  await page.waitForTimeout(200)
+  assert((await page.locator('section.game').boundingBox()).y >= -1, 'the chosen task is in view')
+  await page.getByRole('button', { name: 'Partie', exact: true }).click()
 
   for (const width of [1440, 1024, 916, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })

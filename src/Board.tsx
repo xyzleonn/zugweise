@@ -11,7 +11,7 @@ interface Props {
   game: Chess
   flipped: boolean
   color: Color
-  last?: Move
+  last?: Pick<Move, 'from' | 'to'>
   hint?: Move
   radar?: boolean
   safe?: boolean
