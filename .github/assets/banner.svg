@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">Zugweise</title>
+  <desc id="desc">Minimalistischer Schach-Trainer im Browser — lokal, kostenlos, ohne Account</desc>
+
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14161b" />
+      <stop offset="0.55" stop-color="#0d0e12" />
+      <stop offset="1" stop-color="#0b0c0e" />
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7dd3fc" stop-opacity="0.22" />
+      <stop offset="1" stop-color="#7dd3fc" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7dd3fc" stop-opacity="0.16" />
+      <stop offset="1" stop-color="#7dd3fc" stop-opacity="0.04" />
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity="0.045" />
+    </pattern>
+    <radialGradient id="fade" cx="0.18" cy="0.12" r="1.05">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="0.55" stop-color="#fff" stop-opacity="0.35" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <mask id="gridFade">
+      <rect width="1200" height="320" fill="url(#fade)" />
+    </mask>
+    <clipPath id="round">
+      <rect x="0" y="0" width="1200" height="320" rx="26" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#round)">
+    <rect width="1200" height="320" fill="url(#shell)" />
+    <rect width="1200" height="320" fill="url(#grid)" mask="url(#gridFade)" />
+    <ellipse cx="116" cy="124" rx="230" ry="150" fill="url(#halo)" />
+    <ellipse cx="1010" cy="40" rx="260" ry="170" fill="url(#halo)" opacity="0.35" />
+  </g>
+
+  <!-- ghost knight, right side -->
+  <g clip-path="url(#round)" opacity="0.055">
+    <g transform="translate(884 42) scale(5.9)">
+      <path fill="#7dd3fc" fill-rule="evenodd" d="M7 36v-2q0-2 2-2h22q2 0 2 2v2zM9 29c0-7 10-7 11-15-3 5-7 4-10 8l-5-3 1-4L16 6l1-5 5 5c12 2 13 14 9 23zM13 13l4-3-1 3zM28 27q3-12-5-16 5 6 2 16z" />
+    </g>
+  </g>
+
+  <!-- edge -->
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="26" fill="none" stroke="#2b303b" />
+
+  <!-- mark -->
+  <rect x="72" y="82" width="88" height="88" rx="22" fill="url(#tile)" stroke="#7dd3fc" stroke-opacity="0.28" />
+  <g transform="translate(97 107) scale(0.95)">
+    <path fill="#7dd3fc" fill-rule="evenodd" d="M7 36v-2q0-2 2-2h22q2 0 2 2v2zM9 29c0-7 10-7 11-15-3 5-7 4-10 8l-5-3 1-4L16 6l1-5 5 5c12 2 13 14 9 23zM13 13l4-3-1 3zM28 27q3-12-5-16 5 6 2 16z" />
+  </g>
+
+  <!-- type -->
+  <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <text x="192" y="139" fill="#f2f5fa" font-size="52" font-weight="600" letter-spacing="-1.4">Zugweise</text>
+    <text x="193" y="180" fill="#9aa4b4" font-size="19" font-weight="400">Minimalistischer Schach-Trainer im Browser — lokal, kostenlos, ohne Account</text>
+    <text x="193" y="238" font-size="12.5" font-weight="500" letter-spacing="1.6" fill="#7f8b9d">STOCKFISH 18 · WASM    /    400–1200 ELO    /    KEIN ACCOUNT</text>
+  </g>
+</svg>

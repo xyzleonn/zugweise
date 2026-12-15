@@ -1,72 +1,84 @@
-# Zugweise
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="Zugweise – Minimalistischer Schach-Trainer im Browser: lokal, kostenlos, ohne Account" width="1200">
+</p>
 
-Statisches Schachtraining mit React, TypeScript, chess.js, Chessground und Stockfish.js.
+<p align="center">
+  <a href="https://zugweise.pages.dev"><strong>Jetzt Schach spielen ↗</strong></a>
+</p>
 
-**Live:** <https://zugweise.pages.dev>
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-14161b?style=flat-square&amp;logo=typescript&amp;logoColor=7dd3fc" alt="TypeScript">
+  <img src="https://img.shields.io/badge/React-14161b?style=flat-square&amp;logo=react&amp;logoColor=7dd3fc" alt="React">
+  <img src="https://img.shields.io/badge/Vite-14161b?style=flat-square&amp;logo=vite&amp;logoColor=7dd3fc" alt="Vite">
+  <img src="https://img.shields.io/badge/Stockfish%2018%20WASM-14161b?style=flat-square&amp;logo=webassembly&amp;logoColor=7dd3fc" alt="Stockfish 18 WASM">
+  <img src="https://img.shields.io/badge/Cloudflare%20Pages-14161b?style=flat-square&amp;logo=cloudflarepages&amp;logoColor=7dd3fc" alt="Cloudflare Pages">
+</p>
 
-## Lokal
+<p align="center">
+  <img src=".github/assets/preview-main.png" alt="Laufende Partie mit Coach-Feedback zur Rochade, Gefahren-Radar am Springer und Materialanzeige" width="1440">
+</p>
 
-Mit Node.js 24 oder neuer: `npm ci`, danach `npm run dev`. Für die Produktionsvorschau `npm run build` und `npm run preview`. Der Worker benötigt HTTP oder HTTPS.
+## Funktionen für Einsteiger
 
-## Deployment
+| Bereich | Was du bekommst |
+| --- | --- |
+| **Partie** | Fünf Spielstufen von 400 bis 1200 Elo als Orientierung; spoilerfreier Coach mit Zugbewertung, Hinweisen auf Wunsch und der Möglichkeit, einen Zug erneut zu versuchen. |
+| **Brett-Hilfen** | Gefahren-Radar markiert bedrohte eigene Figuren. Sichere Züge warnen vor drohendem Materialverlust. Gegner-Absicht erklärt konkrete Drohungen. |
+| **Lernen** | 17 interaktive Aufgaben in fünf Lektionen sowie fünf Endspiel- und Taktik-Drills. |
+| **Nach der Partie** | Das Partie-Fazit zeigt Ergebnis, Zugbewertungen und die wichtigste Erkenntnis. Im Fehlerarchiv kannst du gezielt Fehler aus dieser Partie üben. |
+| **Aussehen** | Vier Obsidian-Themes: Platinum, Amber, Jade und Amethyst. |
 
-Die App läuft als Cloudflare-Pages-Projekt `zugweise` und ist mit dem Repository `xyzleonn/zugweise` verbunden. Jeder Push auf `main` baut mit `npm run build` (Node 24 aus `.nvmrc`) und veröffentlicht `dist`.
+<p align="center">
+  <img src=".github/assets/preview-fazit.png" alt="Partie-Fazit nach einem Schachmatt mit Zugbewertungen und einem konkreten Lernhinweis" width="1440">
+</p>
 
-| Feld im Dashboard | Wert |
-|---|---|
-| Framework-Preset | `Vite` (oder `None`) |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
-| Root directory | leer |
-| Environment-Variablen | keine |
+<details>
+<summary>Wie die Spielstufen kalibriert sind</summary>
 
-`dist/` und `public/engine/` sind bewusst nicht eingecheckt: `vite.config.ts` kopiert den Single-Thread-Worker (21 kB) und die zugehörige WASM-Datei (7 MB) beim Build aus `node_modules/stockfish` nach `public/engine` – bauen muss also immer Cloudflare, nie ein Commit.
+Stockfish bewertet für die Gegnerzüge bis zu 48 Kandidaten mit Tiefe 3. [`src/engine.ts`](src/engine.ts) gewichtet Rang `r` mit `r^(-p)`. Der Coach analysiert mit Tiefe 10. Die Stufe 400 sucht flacher und lässt gelegentlich einen freien Schlag zu; sie wurde separat für Einsteiger gestaltet.
 
-`vite.config.ts` hängt dabei einen gemeinsamen Content-Hash an beide Engine-Dateinamen (`stockfish-18-lite-single.<hash>.js` und `.wasm`). Der Emscripten-Loader leitet den WASM-Pfad aus seinem eigenen Script-Namen ab, deshalb müssen beide gleich heißen; durch den Hash ist ein altes JS nie mit einer neuen WASM gepaart.
+Für die Stufen 600–1200 wurden aus den ersten 64 MiB des komprimierten [Lichess-Archivs Januar 2025](https://database.lichess.org/standard/lichess_db_standard_rated_2025-01.pgn.zst) (CC0) je 400 gewertete Blitz- und Rapid-Partien mit mindestens 24 Halbzügen und Rating innerhalb von ±100 Punkten ausgewertet. Pro Partie wurden vier schwarze Züge zwischen Zug 4 und 40 gezogen (Python, Seed 18); zwei Züge ohne auswertbare Kandidaten entfielen. Der Exponent gleicht den mittleren Modellverlust an den menschlichen Verlust auf denselben Stellungen an. Die Umrechnung lautet `W(cp) = 100 / (1 + exp(-0.00368208 × cp))`, mit ±3000 cp bei Matt.
 
-`public/_headers` wird mit nach `dist/` kopiert und steuert das Caching: gehashte `/assets/*` und `/engine/stockfish-*` für ein Jahr unveränderlich, `Copying.txt` und HTML revalidieren. `public/404.html` liefert unbekannte Pfade mit Status 404 statt eines SPA-Fallbacks mit 200.
-
-Manuell deployen ist nicht nötig und überschreibt den Git-Build: `npm run build` und `npx wrangler pages deploy dist`.
-
-Keine Functions, keine `_redirects`-Regeln und keine Cross-Origin-Header nötig: Der Single-Thread-Build braucht kein `SharedArrayBuffer`, und ein SPA-Fallback würde fehlende Dateien – etwa die WASM – mit `index.html` und Status 200 beantworten. Die App ist eine einzige Route.
-
-## Spielstufen
-
-Stockfish 18 Lite Single bewertet bis zu 48 Kandidaten mit Tiefe 3. `src/engine.ts` gewichtet Rang `r` mit `r^(-p)` und normiert über die verfügbaren Züge. Der Coach nutzt ab der ersten Antwort Tiefe 10. Vor der nächsten Gegnerberechnung wird der Suchspeicher geleert.
-
-Kalibrierung anhand der ersten 64 MiB des komprimierten [Lichess-Archivs Januar 2025](https://database.lichess.org/standard/lichess_db_standard_rated_2025-01.pgn.zst) (CC0). Pro Stufe die ersten 400 auswertbaren gewerteten Blitz- und Rapid-Partien mit mindestens 24 Halbzügen und Schwarz-Rating im Bereich `[Stufe − 100, Stufe + 100)`. Vier zufällige schwarze Züge pro Partie zwischen Zug 4 und 40 (Python, Seed 18). Zwei Züge ohne auswertbaren Kandidaten entfielen.
-
-Für jeden Kandidaten wird der Verlust gegenüber Rang 1 in Prozentpunkten über `W(cp) = 100 / (1 + exp(-0.00368208 × cp))` geschätzt (Matt: ±3000 cp). Der Exponent minimiert die Differenz zwischen dem mittleren menschlichen Verlust und dem gewichteten Erwartungswert auf denselben Stellungen.
-
-| Stufe | Stellungen | Mittel Rating | Verlust Mensch | Modell | p |
-|---|---:|---:|---:|---:|---:|
+| Stufe | Stellungen | Ø Rating | Verlust Mensch (pp) | Modell (pp) | p |
+| --- | ---: | ---: | ---: | ---: | ---: |
 | 600 | 1600 | 634 | 5,59 | 5,60 | 1,250 |
-| 800 | 1600 | 819 | 5,26 | 5,26 | 1,406 |
+| 800 | 1600 | 819 | 4,37 | 4,37 | 1,406 |
 | 1000 | 1599 | 1011 | 4,37 | 4,37 | 1,534 |
 | 1200 | 1599 | 1211 | 4,24 | 4,24 | 1,629 |
 
-Die Tabelle beschreibt die Anpassung an die Stichprobe. Sie belegt keine absolute Elo-Spielstärke im direkten Wettkampf.
+Die Werte beschreiben die Stichprobe und sind keine gemessenen Elo-Ratings im direkten Wettkampf.
 
-400 ist eine eigene Einsteiger-Stufe ohne Elo-Kalibrierung. Sie nutzt eine flachere Suche und bevorzugt gelegentlich Kandidaten, die dem Menschen einen freien Schlag auf eine Leichtfigur oder wertvollere Figur erlauben. Der Coach nennt in dieser Stufe die Figur, die gerade ungedeckt steht.
+</details>
 
-## Lokaler Spielstand
+## Architektur & Privacy
 
-Im selben Browserprofil und auf derselben Domain werden alle abgeschlossenen Züge, Stufe, Brettausrichtung und Coach-Einstellung in `localStorage` gespeichert. Nach Neuladen spielt die App die Züge regelkonform nach und startet eine ausstehende Engine-Antwort erneut. „Neue Partie“ ersetzt den Zugverlauf. Bei gesperrtem Speicher läuft die App im Arbeitsspeicher weiter.
+- **100 % clientseitig:** React, TypeScript und Vite für die Oberfläche, chess.js für die Regeln und Chessground für das Brett. Kein Backend, kein Account, kein Tracking in der App.
+- **Lokale Engine:** Stockfish 18 Lite Single läuft als WASM im Web Worker. Worker und WASM teilen sich einen Content-Hash im Dateinamen und können langfristig gecacht werden.
+- **Lokaler Spielstand:** Partie, Einstellungen, Fehlerarchiv und Lernfortschritt bleiben im `localStorage` dieses Browserprofils.
 
-## Coach
+## Lokale Entwicklung & Deployment
 
-Stockfish bewertet die Stellung vor und nach jedem eigenen Zug mit Tiefe 10. Die Differenz aus Spielersicht ergibt die Einstufung: bis 20 Centipawns **Stark**, bis 60 **Okay**, bis 150 **Ungenau**, darüber **Fehler**. Der beste Zug zählt immer als stark. Erzwungene Mattfolgen haben Vorrang vor Materialwerten. Am Partieende ersetzt ein Fazit den Coach: Ergebnis, Verteilung der eigenen Züge, die wichtigste Erkenntnis und – falls Fehler dabei waren – ein direkter Sprung in das auf diese Partie gefilterte „Meine Fehler“. In gewonnenen Partien zählen nur eigene Fehler, die den Vorteil tatsächlich in Gefahr gebracht haben. Die Bewertungen überleben ein Neuladen.
+Mit **Node.js 24** (`.nvmrc`):
 
-Bei Ungenauigkeiten und Fehlern pausiert die Antwort. Der Hinweis zeigt die vorherige Stellung als Vorschau. „Zug nochmal versuchen“ stellt sie spielbar wieder her, „Weiterspielen“ behält den Zug. Die Farbauswahl gilt erst ab „Neue Partie“; bei Zufall bleibt die ausgeloste Seite beim Neuladen erhalten.
+```sh
+npm install
+npm run dev
+npm run build
+npm run preview
+```
 
-## Training
+`npm run build` erzeugt den statischen Build in `dist`. Vite kopiert Worker und WASM aus `node_modules/stockfish` und versieht beide mit demselben Content-Hash. [`public/_headers`](public/_headers) setzt die Cache-Regeln und den WASM-MIME-Typ. [`public/404.html`](public/404.html) liefert die eigene Fehlerseite für unbekannte Pfade.
 
-„Meine Fehler“ speichert lokal unter `zugweise:training:v1` die FEN vor einem Fehler, Farbe, gespielten und besten Zug, Erklärung und Zähler. Die Analyse läuft auch bei ausgeschaltetem Coach. Der erste Gegenzug aus Stockfishs Hauptvariante liefert konkrete Schlag-, Schach- und Mattfolgen. Gleiche Stellungen werden ohne Halbzug- und Zugnummer zusammengefasst. Ein erneutes Laden zählt nicht als neuer Fehler.
+**Cloudflare Pages** baut bei jedem Push auf `main` aus `xyzleonn/zugweise`:
 
-Im Archiv zählt jeder legale Lösungsversuch einmal. Nach dem richtigen Zug oder drei Versuchen gilt die Stellung als gemeistert, bleibt aber spielbar. Die fünf Übungen in „Endspiele & Taktik“ speichern ihren Abschluss separat. Bei Matt in zwei prüft chess.js alle legalen Antworten auf den ersten Zug und akzeptiert jede erzwungene Lösung. Die Partie pausiert während des Trainings.
+| Einstellung | Wert |
+| --- | --- |
+| Framework-Preset | Vite |
+| Build-Befehl | `npm run build` |
+| Ausgabeordner | `dist` (siehe [`wrangler.jsonc`](wrangler.jsonc)) |
+| Root-Verzeichnis | Repository-Root |
 
-„Lernen“ enthält fünf Lektionen mit 17 Aufgaben. Erledigte Aufgaben werden zusammen mit den anderen Trainingsdaten gespeichert. In der freien Partie lassen sich die drei Brett-Hilfen unabhängig voneinander im Coach ein- und ausschalten. Der Radar markiert eigene Figuren außer dem König, die der Gegner mit Materialgewinn schlagen kann: ungedeckte Figuren und gedeckte Figuren, die eine billigere Figur angreift. Warnringe prüfen legale Schlag- und Rückschläge auf dem Zielfeld. Der Absichtshinweis beschreibt konkrete direkte Drohungen, keine langfristigen Strategien. Unter jeder Hilfe steht eine kurze Erklärung.
+## Lizenzen & Credits
 
-## Komponenten
-
-[Stockfish.js](https://github.com/nmrugg/stockfish.js) und [Chessground](https://github.com/lichess-org/chessground) stehen unter der GPL. Bei Veröffentlichung den zugehörigen Quellcode einschließlich Build-Anleitung unter GPLv3 zugänglich machen und verlinken. Die SVG-Figuren für Brett und Materialanzeige entstehen lokal in `src/pieceArt.ts`. Das Farbthema wird unter `zugweise:theme` gespeichert. Schrift: Inter, SIL Open Font License.
+- [Stockfish.js](https://github.com/nmrugg/stockfish.js) und [Chessground](https://github.com/lichess-org/chessground) stehen unter der GPLv3. Der Stockfish-Lizenztext liegt auch im [Live-Build](https://zugweise.pages.dev/engine/Copying.txt).
+- Die [Figuren-SVGs](src/pieceArt.ts) entstehen im Projekt. Die Schrift [Inter](https://rsms.me/inter/) steht unter der SIL Open Font License.
