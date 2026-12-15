@@ -3,7 +3,7 @@ import { Chess, type Color, type Move } from 'chess.js'
 import { ArrowRight, BookOpen, Check, CircleCheck, Lightbulb, RotateCcw, UserRound } from 'lucide-react'
 import Board, { Promotion } from './Board'
 import { notation } from './coach'
-import { checkDrill, drills, mastered, type Drill, type Mistake, type Progress } from './training'
+import { checkDrill, drills, mastered, mistakeInGame, type Drill, type Mistake, type Progress } from './training'
 import type { LessonTask } from './lessons'
 import { useLanguage, type Language } from './language'
 
@@ -24,7 +24,7 @@ interface Props {
 export default function Training({ archive, progress, update, resume, game, clearGame }: Props) {
   const { language, t } = useLanguage()
   const { mistakes, completed } = progress
-  const filtered = archive && game ? mistakes.filter(m => m.game === game) : mistakes
+  const filtered = archive && game ? mistakes.flatMap(m => mistakeInGame(m, game)) : mistakes
   const tasks = archive ? filtered : drills
   const done = (task: Drill | Mistake) => 'best' in task ? mastered(task) : completed.includes(task.fen)
   const [selected, select] = useState(() => tasks.find(t => !done(t))?.fen)
@@ -58,7 +58,7 @@ export default function Training({ archive, progress, update, resume, game, clea
     })
   }
 
-  return <Exercise key={`${task.fen}-${round}`} task={task} record={record}
+  return <Exercise key={`${game ?? ''}-${task.fen}-${round}`} task={task} record={record}
     restart={() => restart(r => r + 1)}
     next={tasks.length > 1 ? () => select(tasks[(index + 1) % tasks.length].fen) : undefined}
     list={<section className="card log exercises">

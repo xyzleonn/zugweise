@@ -169,6 +169,19 @@ export default function App() {
   }, [moves, mode])
 
   useEffect(() => {
+    const log = history.current
+    if (!log) return
+    // Keep the latest move visible when coach feedback changes the available log height.
+    let height = log.clientHeight
+    const observer = new ResizeObserver(() => {
+      if (log.scrollHeight - log.scrollTop <= height + 1) log.scrollTop = log.scrollHeight
+      height = log.clientHeight
+    })
+    observer.observe(log)
+    return () => observer.disconnect()
+  }, [mode])
+
+  useEffect(() => {
     if (!analyzing || status !== 'ready') return
     const worker = engine.current!
     const prior = moves.slice(0, index).map(m => m.lan)
@@ -290,11 +303,20 @@ export default function App() {
               onClick={() => { setGameFilter(gameId); setMode('Meine Fehler') }}>
               <Target />{t('Fehler dieser Partie jetzt üben', 'Practice mistakes from this game')}
             </button>}
-          </div> : <p aria-live="polite">{hint
-            ? t(`Stellung vor deinem Zug: Versuche ${notation(hint, language)} von ${hint.from} nach ${hint.to}.`,
-              `Position before your move: try ${notation(hint, language)} from ${hint.from} to ${hint.to}.`)
-            : message}</p>}
+          </div> : <p aria-live="polite">
+            {review && !hint && status !== 'error' && <strong className="coach-context">
+              {t('Nach deinem Zug', 'After your move')}: {notation(review.played, language)}
+              {human && <span> · {t('vor der Antwort', 'before the reply')}</span>}
+            </strong>}
+            {hint
+              ? t(`Stellung vor deinem Zug: Versuche ${notation(hint, language)} von ${hint.from} nach ${hint.to}.`,
+                `Position before your move: try ${notation(hint, language)} from ${hint.from} to ${hint.to}.`)
+              : message}
+          </p>}
           {!end && (intention || opportunity) && <div className="coach-notes" aria-live="polite">
+            <strong className="coach-context">{played ? t('Nach Stockfishs Antwort', 'After Stockfish’s reply') : t('Nach Stockfishs Zug', 'After Stockfish’s move')}: {enemyMove && notation(enemyMove, language)}
+              <span> · {t('aktuelle Stellung', 'current position')}</span>
+            </strong>
             {intention && <p>{intention}</p>}
             {opportunity && <p>{t('Chance:', 'Opportunity:')} {freeCaptureText(opportunity, language)}</p>}
           </div>}

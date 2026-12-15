@@ -1,19 +1,23 @@
 import { Chess, type Color, type Move } from 'chess.js'
 import type { Review } from './coach'
 
-export interface Mistake {
-  fen: string
-  color: Color
+interface MistakeMove {
   played: string
   best: string
   reason: string
   reasonEn?: string
+}
+
+export interface Mistake extends MistakeMove {
+  fen: string
+  color: Color
   count: number
   attempts: number
   solved: boolean
   event: string
-  // Identifies the game the mistake came from, so the fazit can open just that game.
+  // Older saves recorded only the last game for a position.
   game?: string
+  games?: Record<string, MistakeMove>
 }
 
 export interface Progress {
@@ -28,15 +32,28 @@ const storageKey = 'zugweise:training:v1'
 export const positionKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
 export const mastered = (entry: Mistake) => entry.solved || entry.attempts >= 3
 
+export function mistakeInGame(entry: Mistake, game: string): Mistake[] {
+  if (entry.games && Object.hasOwn(entry.games, game)) {
+    const { played, best, reason, reasonEn } = entry.games[game]
+    return [{ ...entry, played, best, reason, reasonEn }]
+  }
+  return entry.game === game ? [entry] : []
+}
+
+function validMove(move: MistakeMove, legal: string[]) {
+  return !!move && legal.includes(move.best) && legal.includes(move.played) &&
+    typeof move.reason === 'string' && (move.reasonEn === undefined || typeof move.reasonEn === 'string')
+}
+
 function validMistake(entry: Mistake) {
   try {
     const game = new Chess(entry.fen)
     if (game.turn() !== entry.color || game.isGameOver()) return false
     const legal = game.moves({ verbose: true }).map(m => m.lan)
-    return legal.includes(entry.best) && legal.includes(entry.played) &&
-      typeof entry.reason === 'string' && typeof entry.solved === 'boolean' &&
-      (entry.reasonEn === undefined || typeof entry.reasonEn === 'string') &&
+    return validMove(entry, legal) && typeof entry.solved === 'boolean' &&
       (entry.game === undefined || typeof entry.game === 'string') &&
+      (entry.games === undefined || (!!entry.games && typeof entry.games === 'object' &&
+        !Array.isArray(entry.games) && Object.values(entry.games).every(move => validMove(move, legal)))) &&
       Number.isSafeInteger(entry.count) && entry.count > 0 &&
       Number.isSafeInteger(entry.attempts) && entry.attempts >= 0
   } catch {
@@ -66,14 +83,19 @@ export function saveProgress(progress: Progress) {
   }
 }
 
-export function archive(progress: Progress, review: Review, event: string, game?: string): Progress {
+export function archive(progress: Progress, review: Review, event: string, game: string): Progress {
   const { played, best, text } = review
   const id = positionKey(played.before)
   const old = progress.mistakes.find(m => positionKey(m.fen) === id)
   if (old?.event === event) return progress
+  const games = { ...old?.games }
+  if (old?.game && !Object.hasOwn(games, old.game)) {
+    games[old.game] = { played: old.played, best: old.best, reason: old.reason, reasonEn: old.reasonEn }
+  }
+  const move = { played: played.lan, best: best.lan, reason: text, reasonEn: review.textEn }
   const entry: Mistake = {
-    fen: played.before, color: played.color, played: played.lan, best: best.lan,
-    reason: text, reasonEn: review.textEn, event, game, count: (old?.count ?? 0) + 1,
+    ...move, fen: played.before, color: played.color, event,
+    games: { ...games, [game]: move }, count: (old?.count ?? 0) + 1,
     attempts: old?.attempts ?? 0, solved: old?.solved ?? false,
   }
   return { ...progress, mistakes: [entry, ...progress.mistakes.filter(m => m !== old)] }
