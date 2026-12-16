@@ -150,6 +150,12 @@ try {
     const wide = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth ? []
       : [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth).map(e => `${e.tagName}.${e.getAttribute('class')}`))
     assert.deepEqual(wide, [], `overflow at ${width}px`)
+    if (width <= 915) {
+      const sizes = await page.locator('cg-board piece').evaluateAll(pieces =>
+        pieces.map(piece => getComputedStyle(piece).backgroundSize))
+      assert.equal(sizes.length, 32)
+      assert(sizes.every(size => size === '100% 100%'), 'Mobile SVGs fill each tile without inset resampling')
+    }
   }
   assert.deepEqual(errors, [])
   console.log('No horizontal overflow, no console or CSP errors')

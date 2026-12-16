@@ -337,6 +337,8 @@ dialog a { color: var(--accent-text); font-size: 13px }
   :root { --size: min(100vw - 32px, 604px) }
   main { grid-template-columns: var(--size); gap: 22px }
   .game { gap: 10px }
+  /* WebKit softens SVG edges when the image is centered at a fractional tile size. */
+  .board piece { background-size: 100% 100% }
   :root { --bar-height: 60px; --bar-padding: 16px }
   #themes { right: 108px }
   .brand { font-size: 19px; gap: 6px }
