@@ -13,6 +13,7 @@ interface Props {
   color: Color
   last?: Pick<Move, 'from' | 'to'>
   hint?: Move
+  locked?: boolean
   radar?: boolean
   safe?: boolean
   stars?: Square[]
@@ -65,7 +66,7 @@ function pruneSquares(root: HTMLElement | null) {
   }
 }
 
-export default function Board({ game, flipped, hint, last, play, color, radar, safe, stars }: Props) {
+export default function Board({ game, flipped, hint, locked, last, play, color, radar, safe, stars }: Props) {
   const { t } = useLanguage()
   const [cursor, setCursor] = useState<Square>(color === 'w' ? 'e2' : 'e7')
   const [spoken, speak] = useState('')
@@ -93,7 +94,7 @@ export default function Board({ game, flipped, hint, last, play, color, radar, s
   }, [initial])
 
   useLayoutEffect(() => {
-    const legal = !hint && game.turn() === color && !game.isGameOver() ? game.moves({ verbose: true }) : []
+    const legal = !locked && game.turn() === color && !game.isGameOver() ? game.moves({ verbose: true }) : []
     const dests: Dests = new Map()
     for (const { from, to } of legal) {
       const targets = dests.get(from)
@@ -133,7 +134,7 @@ export default function Board({ game, flipped, hint, last, play, color, radar, s
         events: { after: (from, to) => play(legal.filter(m => m.from === from && m.to === to)) },
       },
     })
-  }, [game, last, flipped, play, color, hint, radar, safe, stars])
+  }, [game, last, flipped, play, color, hint, locked, radar, safe, stars])
 
   function describe(square: Square) {
     const piece = game.get(square)

@@ -1,0 +1,47 @@
+.think-toggle, .analyze {
+  margin-top: 12px; color: var(--accent-text); background: var(--tint);
+  font-size: 13px; font-weight: 560; padding: 8px 11px;
+}
+.think-toggle[aria-pressed=false] { color: var(--muted); background: var(--surface) }
+.analyze { margin: 0 0 0 auto }
+.think strong, .analysis h2 small { color: var(--accent-text) }
+aside:has(.think), .analysis aside { height: auto; min-height: calc(var(--size) + 106px) }
+aside:has(.think) .history, .analysis .history { max-height: 238px }
+.practice-tabs, .replay { display: flex; padding: 4px; gap: 4px; background: #0b0d11; border-radius: 12px }
+.practice-tabs { margin: 10px 10px 0 }
+.practice-tabs button, .exercises .practice-tabs button, .no-tasks .practice-tabs button, .replay button {
+  flex: 1; width: auto; text-align: center; justify-content: center;
+  font-size: 13px; padding: 9px 5px; color: var(--muted); white-space: nowrap;
+}
+.practice-tabs button[aria-pressed=true], .move-list button[aria-pressed=true] {
+  background: var(--tint); color: var(--accent-text)
+}
+.mix-card .practice-tabs { margin: 0 -8px 18px }
+.no-tasks .mix-card { padding: 16px }
+.mix-card p { margin-bottom: 0 }
+.no-tasks .mix-card > button { padding: 14px }
+.replay button:enabled { color: var(--accent-text); background: var(--panel) }
+.replay button:disabled { opacity: .7 }
+.line, .move-list { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+.line { margin-top: 12px; font-size: 13px; max-height: 150px; overflow-y: auto }
+.line strong { font-weight: 520; color: var(--muted) }
+.line button, .move-list button { background: var(--surface); padding: 8px 10px; font-size: 14px }
+.line button:hover, .move-list button:hover { color: var(--accent-text); background: var(--tint) }
+.move-list { align-content: flex-start; padding: 12px }
+.analysis .coach p { margin: 10px 0 }
+@media (max-width: 915px) {
+  aside:has(.think), .analysis aside { min-height: 0 }
+  .analysis .log { order: 0 }
+}
+@media (max-width: 380px) {
+  .practice-tabs button, .exercises .practice-tabs button, .no-tasks .practice-tabs button, .replay button { font-size: 12px; padding-inline: 3px; gap: 3px }
+}
+
+.critical { padding: 0 12px 12px; border-bottom: 1px solid var(--border) }
+.critical button[aria-pressed=true] { color: var(--accent-text); background: var(--tint) }
+.analysis .actions button { grid-column: 1 / -1 }
+.analysis .log { min-height: 205px }
+@media (max-width: 915px) {
+  .analysis .log { height: auto; min-height: 0 }
+  .analysis .move-list { flex: auto }
+}

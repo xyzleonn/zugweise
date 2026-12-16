@@ -36,6 +36,32 @@ try {
   await click(page, 'b1', 'b8')
   await page.getByText('Tb8# ist der beste Zug.').waitFor()
 
+  // Two different forced mates in two. Compare both with real Stockfish.
+  await mistakes(page, '6k1/8/5K2/8/8/8/8/3Q4 w - - 0 1', 'd1a1', 'f6g6')
+  await page.getByText('Engine bereit', { exact: true }).waitFor()
+  await click(page, 'd1', 'd7')
+  await page.getByText(/ebenfalls eine gute Lösung/).waitFor({ timeout: 8000 })
+  const entry = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)).mistakes[0], key)
+  assert.equal((await entry()).streak, 1)
+  await page.getByRole('button', { name: 'Neustart' }).click()
+  await click(page, 'd1', 'a1')
+  await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).mistakes[0].attempts === 2, key)
+  assert.equal((await entry()).solved, false)
+  for (const name of ['Hinweis einblenden', 'Nächster Hinweis', 'Nächster Hinweis', 'Lösung zeigen']) {
+    assert.equal(await page.locator('svg.arrow').count(), 0)
+    await page.getByRole('button', { name }).click()
+  }
+  assert.equal(await page.locator('svg.arrow').count(), 1)
+  await click(page, 'f6', 'g6')
+  await page.getByText('Gelöst', { exact: true }).waitFor()
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.waitForTimeout(250)
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  assert.equal((await entry()).streak, 0)
+  assert.ok(Math.abs((await entry()).due - Date.now() - 86400000) < 60000)
+  console.log('Alternative forced mate, wrong move and assisted review OK')
+
   await mistakes(page, '7k/P7/8/8/8/8/8/K7 w - - 0 1', 'a7a8n', 'a7a8q')
   await page.getByText('a7 → a8 (Springer)').first().waitFor()
   await click(page, 'a7', 'a8')
@@ -55,6 +81,9 @@ try {
   await click(first, 'e4', 'd5')
   await first.getByText('Richtig: Dein Bauer gewinnt 1 Punkt.').waitFor()
   await second.getByRole('button', { name: /Drei goldene/ }).click()
+  await click(second, 'g1', 'f3')
+  await second.getByText(/guter Entwicklungszug/).waitFor()
+  await second.waitForTimeout(300)
   await click(second, 'e2', 'e4')
   await second.getByText(/Gut: Du besetzt das Zentrum/).waitFor()
   assert.deepEqual(await second.evaluate(key => JSON.parse(localStorage.getItem(key)).learned, key), ['pawn', 'center'])
@@ -79,7 +108,7 @@ try {
     await page.getByText('Gelöst', { exact: true }).waitFor()
     // The captures chapter in between is covered by the other checks.
     if (i === 5) await page.getByRole('button', { name: /Schach, Matt, Patt/ }).click()
-    else if (i < lines.length - 1) await page.getByRole('button', { name: 'Weiter' }).click()
+    else if (i < lines.length - 1) await page.getByRole('button', { name: 'Weiter', exact: true }).click()
   }
   await page.getByRole('button', { name: 'Partie', exact: true }).click()
   assert.equal(await page.getByRole('button', { name: '400', exact: true }).getAttribute('aria-pressed'), 'true')

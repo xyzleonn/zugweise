@@ -1,0 +1,53 @@
+.today {
+  width: min(940px, 100% - 32px); margin: auto;
+  grid-template-columns: 1.12fr 1fr; gap: 16px;
+  grid-template-areas: "hero hero" "queue progress" "queue focus" "adapt adapt";
+}
+.today .daily-hero {
+  grid-area: hero; display: flex; align-items: center; justify-content: space-between;
+  background: linear-gradient(110deg, var(--panel) 30%, var(--tint)), var(--panel);
+  padding: clamp(20px, 4vw, 36px);
+}
+.daily-hero h1 { font-size: clamp(25px, 4vw, 34px); letter-spacing: -.04em; margin: 8px 0 }
+.today p { margin: 8px 0 14px; font-size: 14px }
+.today h2 svg, .today strong, .recommendation, .daily-hero small { color: var(--accent-text) }
+.today .start { background: var(--accent); color: #080a0d; padding: 13px 20px; font-size: 14px; font-weight: 650 }
+.daily-ring {
+  flex: none; width: clamp(90px, 13vw, 136px); aspect-ratio: 1; padding: 7px;
+  border-radius: 50%; margin: 0 4%;
+}
+.daily-ring b {
+  display: grid; place-items: center; background: var(--panel); height: 100%; border-radius: 50%;
+  font-size: clamp(17px, 2.5vw, 24px); font-variant-numeric: tabular-nums;
+}
+.today .exercises { grid-area: queue; height: auto; max-height: none }
+.today .history { overflow: visible }
+.plan-row { display: flex; align-items: center; padding: 13px 14px; gap: 12px; font-size: 14px; border-radius: 9px }
+.plan-row span { display: grid; place-items: center; width: 20px; height: 20px; color: var(--muted); font: 13px var(--mono) }
+.plan-row svg { color: var(--secondary); width: 17px }
+.plan-row[aria-current] { color: var(--accent-text); background: var(--tint) }
+.metrics { grid-area: progress }
+.metric-label { margin-top: 13px; display: flex; gap: 8px; align-items: baseline; font-size: 14px }
+.metric-label small { white-space: nowrap }
+.metrics progress { display: block; width: 100%; height: 6px; margin-top: 8px; border: 0; border-radius: 8px; overflow: hidden; background: var(--outline) }
+.metrics progress::-webkit-progress-bar { background: var(--outline) }
+.metrics progress::-webkit-progress-value { background: var(--accent); border-radius: 8px }
+.metrics progress::-moz-progress-bar { background: var(--accent) }
+.focus { grid-area: focus }
+.adapt { grid-area: adapt }
+.adapt details { margin-bottom: 12px; color: var(--accent-text); font-size: 13px }
+.adapt summary { cursor: pointer }
+.adapt button { flex-shrink: 0 }
+.recommendation { margin-top: 7px; font-size: 14px }
+@media (max-width: 740px) {
+  .today { grid-template-columns: 100%; grid-template-areas: "hero" "queue" "progress" "focus" "adapt"; gap: 12px; padding: 16px 0 }
+  .daily-ring { margin: 0; width: 76px; padding: 5px }
+  .daily-hero { gap: 10px }
+  .today h2 { font-size: 15px }
+  .daily-hero h1 { font-size: 22px }
+  .today .start { padding: 12px; font-size: 13px; gap: 5px }
+}
+@media (max-width: 525px) {
+  nav { overflow-x: auto; justify-content: flex-start }
+  nav button { white-space: nowrap; flex: 1; padding-inline: 5px; font-size: clamp(11px, 2.95vw, 14px) }
+}

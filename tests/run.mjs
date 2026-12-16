@@ -8,7 +8,7 @@ const block = readFileSync('public/_headers', 'utf8').split('\n/*\n')[1]
 const headers = Object.fromEntries([...block.matchAll(/^ {2}([\w-]+): (.+)$/gm)].map(match => [match[1], match[2]]))
 const server = process.env.ZUGWEISE_URL ? undefined : await preview({ preview: { headers } })
 const env = { ...process.env, ZUGWEISE_URL: process.env.ZUGWEISE_URL ?? server.resolvedUrls.local[0] }
-const checks = [['unit'], ['coach'], ['archive'], ['archive', 'coach'], ['session'], ['ui']]
+const checks = [['unit'], ['study'], ['daily'], ['coach'], ['archive'], ['archive', 'coach'], ['session'], ['ui']]
 let failed = 0
 for (const [name, ...args] of checks) {
   console.log(`--- ${name} ${args.join(' ')}`)

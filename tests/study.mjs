@@ -1,0 +1,76 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+const errors = []
+page.on('pageerror', error => errors.push(error.message))
+page.setDefaultTimeout(6000)
+const session = 'zugweise:session:v1'
+const training = 'zugweise:training:v1'
+const read = key => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)
+const button = name => page.getByRole('button', { name, exact: true })
+async function move(from, to) {
+  const board = page.locator('cg-board')
+  await board.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(120)
+  const {x,y,width} = await board.boundingBox()
+  for (const s of [from,to]) await page.mouse.click(x+(s.charCodeAt(0)-96.5)*width/8,y+(8.5-s[1])*width/8)
+}
+try {
+  const moves = ['e2e4','d7d5']
+  await page.addInitScript(({ session, moves }) => {
+    localStorage.setItem('zugweise:welcome:v1','done')
+    if (!localStorage.getItem(session)) localStorage.setItem(session, JSON.stringify({
+      moves, event: '', help: { radar:true, intent:true, safe:true }
+    }))
+  }, {session, moves})
+  await page.goto(process.env.ZUGWEISE_URL)
+  await page.getByText('Engine bereit').waitFor()
+  await button('Denkmodus · Aus').click()
+  await page.getByText(/Welche deiner Figuren/).waitFor()
+  await move('e4','d5')
+  assert.deepEqual((await read(session)).moves, moves)
+  await button('Bauer e4').click()
+  await page.getByText(/Richtig\./).waitFor()
+  await button('Jetzt ziehen').click()
+  await button('Analysieren').click()
+  await button('1… d5').click()
+  await page.locator('.line button').first().waitFor()
+  await page.waitForTimeout(300)
+  if (process.env.DAILY_PREVIEW) await page.screenshot({path: process.env.DAILY_PREVIEW + '/analysis.png',fullPage:true})
+  await move('e4','d5')
+  await page.getByText('Variante', {exact:true}).waitFor()
+  await button('Zur Hauptlinie').click()
+  await button('Als Aufgabe speichern').click()
+  await button('Aufgabe gespeichert').waitFor()
+  assert.equal((await read(training)).personal.length, 1)
+  await page.locator('.line button').first().click()
+  await button('Variante kürzen').click()
+  await button('Zur Partie').click()
+  assert.deepEqual((await read(session)).moves, moves)
+  await page.reload()
+  await page.getByText('Engine bereit').waitFor()
+  await button('Endspiele & Taktik').click()
+  await button('Eigene · 1').click()
+  const best = (await read(training)).personal[0].best
+  await move(best.slice(0,2),best.slice(2,4))
+  await page.getByText('Gelöst',{exact:true}).waitFor()
+  assert((await read(training)).personal[0].solved)
+  await button('Zufall').click()
+  for (const name of ['Hinweis einblenden','Nächster Hinweis','Nächster Hinweis','Lösung zeigen']) await button(name).click()
+  const text = await page.locator('.coach p').last().innerText()
+  const [,from,to] = text.match(/von (..) nach (..)/)
+  await move(from,to)
+  await button('Weiter').click()
+  await page.locator('.orientation-black').waitFor()
+  await page.setViewportSize({width:320,height:780})
+  await page.waitForTimeout(220)
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await button('Lernen').click()
+  await page.getByRole('button',{name:/Fesselungen/}).click()
+  await move('a1','e1')
+  await page.getByText('Gelöst',{exact:true}).waitFor()
+  assert.deepEqual((await read(session)).moves, moves)
+  assert.deepEqual(errors, [])
+  console.log('Think mode, analysis, custom exercises, tactics and new lessons OK')
+} finally { await browser.close() }

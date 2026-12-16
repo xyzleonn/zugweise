@@ -37,7 +37,7 @@ export default function LearningPage({ progress, update }: {
           setChapter(i)
           select(undefined)
         }}>
-          <span>{lesson.tasks.every(t => done(t.id)) ? <Check /> : `0${i + 1}`}</span>
+          <span>{lesson.tasks.every(t => done(t.id)) ? <Check /> : String(i + 1).padStart(2, '0')}</span>
           <span>{t(lesson.title, lesson.titleEn)}<small>{lesson.tasks.filter(t => done(t.id)).length} / {lesson.tasks.length} {t('Aufgaben', 'tasks')}</small></span>
         </button>)}
       </div>

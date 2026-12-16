@@ -1,3 +1,4 @@
+import type { Pace } from './daily'
 import { Chess, type Color, type Move } from 'chess.js'
 import { levels, type Level } from './engine'
 import { helpLabels, type BoardHelp } from './beginner'
@@ -19,6 +20,8 @@ export interface MoveNote {
 }
 
 interface Session {
+  thinking: boolean
+  pace: Pace
   moves: Move[]
   level: Level
   flipped: boolean
@@ -45,13 +48,18 @@ const validNote = (value: unknown): value is MoveNote => {
 
 export function loadSession(): Session {
   const session: Session = {
-    moves: [], level: 800, flipped: false, coach: true, color: 'w', choice: 'w',
+    thinking: false, pace: { auto: false, grades: '' }, moves: [], level: 800, flipped: false, coach: true, color: 'w', choice: 'w',
     help: { radar: false, safe: false, intent: false }, notes: {},
   }
   try {
     const raw = localStorage.getItem(key)
     if (!raw) return session
     const saved = JSON.parse(raw)
+    session.thinking = saved.thinking === true
+    if (typeof saved.pace?.grades === 'string' && /^[+x-]{0,20}$/.test(saved.pace.grades)) {
+      session.pace = { auto: saved.pace.auto === true, grades: saved.pace.grades,
+        last: typeof saved.pace.last === 'string' ? saved.pace.last : undefined }
+    }
     if (levels.includes(saved.level)) session.level = saved.level
     if (typeof saved.flipped === 'boolean') session.flipped = saved.flipped
     if (typeof saved.coach === 'boolean') session.coach = saved.coach

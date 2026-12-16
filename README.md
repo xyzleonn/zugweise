@@ -25,7 +25,7 @@
 | **Partie** | Fünf Spielstufen von 400 bis 1200 Elo als Orientierung; spoilerfreier Coach mit Zugbewertung, Hinweisen auf Wunsch und der Möglichkeit, einen Zug erneut zu versuchen. |
 | **Brett-Hilfen** | Gefahren-Radar markiert bedrohte eigene Figuren. Sichere Züge warnen vor drohendem Materialverlust. Gegner-Absicht erklärt konkrete Drohungen. |
 | **Erster Besuch** | Wer die Regeln noch nicht kennt, startet bei den Zugregeln; die Partie steht dann auf Stufe 400 mit allen Brett-Hilfen. |
-| **Lernen** | 31 interaktive Aufgaben in acht Lektionen, von den Zugregeln über Schach, Matt, Patt und Sonderregeln bis zu Gabeln, sowie fünf Endspiel- und Taktik-Drills. |
+| **Lernen** | 43 Aufgaben in zwölf Lektionen, von den Zugregeln bis zu Fesselungen, Spießen, Abzugsschach, Bauernendspielen und Mattbildern. |
 | **Nach der Partie** | Das Partie-Fazit zeigt Ergebnis, Zugbewertungen und die wichtigste Erkenntnis. Im Fehlerarchiv kannst du gezielt Fehler aus dieser Partie üben. |
 | **Bedienung** | Ziehen, Klicken oder Tastatur: Pfeiltasten wählen ein Feld, Enter zieht, Escape hebt die Auswahl auf. |
 | **Aussehen** | Vier Obsidian-Themes: Platinum, Amber, Jade und Amethyst. |
@@ -51,6 +51,27 @@ Für die Stufen 600–1200 wurden aus den ersten 64 MiB des komprimierten [Liche
 Die Werte beschreiben die Stichprobe und sind keine gemessenen Elo-Ratings im direkten Wettkampf.
 
 </details>
+
+## Denkmodus, Analyse und Taktik
+
+- **Denkmodus** lässt dich nach einem gegnerischen Zug bestimmen, welche eigene Figur die gezogene Figur direkt angreift. Auch gedeckte Figuren zählen. Solange du überlegst, pausieren Brett-Hilfen und Zugausführung. Die Frage lässt sich überspringen.
+- **Zugverlauf → Analysieren** öffnet eine eigene Ansicht der aktuellen oder gerade beendeten Partie. Wähle eine Stellung, springe vor kritische Züge, spiele für beide Seiten oder wähle einen Zug der Stockfish-Variante. Der Wert gilt aus weißer Sicht. Über „Zur Hauptlinie“ verwirfst du die Abzweigung. Die Partie bleibt unverändert.
+- **Endspiele & Taktik → Eigene** enthält Aufgaben aus Fehlern, Ungenauigkeiten und manuell gespeicherten Analysestellungen. Identische Positionen werden zusammengefasst. Hier übst du ohne eingeblendeten Fehlertext. Die Wiederholungsintervalle im Fehlerarchiv bleiben davon unabhängig.
+- **Endspiele & Taktik → Zufall** erzeugt Grundreihenmatt, Springergabeln und Damenmatt für beide Farben aus 188 möglichen Stellungen. Die fünf festen Übungen bleiben unter „Grundlagen“ verfügbar.
+
+## Heute
+
+- Acht Aufgaben pro lokalem Kalendertag. Fällige Archivstellungen und passende Übungen zum häufigsten offenen Motiv haben Vorrang. Anfänger auf Stufe 400 beginnen mit den Zugregeln. Der Plan bleibt ab dem Start gespeichert und lässt sich nach einer Pause fortsetzen.
+- Die Übersicht zeigt bearbeitete Lernaufgaben, Taktikübungen und gemeisterte Fehler. Das Tagesergebnis zählt Lösungen im ersten Versuch ohne zusätzliche Hinweise.
+- Die optionale Automatik betrachtet die letzten 20 bewerteten eigenen Züge. Ab 17 Bewertungen „Stark“ oder „Okay“ und höchstens einem Fehler entfällt eine Hilfe in der Reihenfolge Sichere Züge, Gegner-Absicht, Gefahren-Radar. Ohne Hilfen steigt die Stufe. Ab fünf Fehlern sinkt die Stufe oder auf Stufe 400 kehrt eine Hilfe zurück.
+- Jede Anpassung erfolgt erst beim Start einer neuen Partie. Danach beginnt ein neues Fenster von 20 Zügen. Manuelle Änderungen an Hilfen oder Stufe deaktivieren die Automatik.
+
+## Hinweise und Wiederholung
+
+- In der Partie und bei Zugaufgaben führen vier Hinweise von einer Denkfrage zum Lösungspfeil. Die Sternaufgaben behalten ihre direkten Bewegungsanweisungen.
+- Das Fehlerarchiv benennt das Motiv anhand des empfohlenen Zugs. Bei Alternativen vergleicht Stockfish beide Züge aus derselben Stellung auf Tiefe 10. Bis zu 20 Centipawns Abstand zählen als gleichwertig. Bei erzwungenem Matt zählt auch die Länge der Mattfolge.
+- Nach einem Fehlversuch erscheint die Stellung nach bis zu drei anderen gelösten Archivaufgaben erneut, spätestens nach 24 Stunden. Eine Lösung mit Hilfe wird nach einem Tag wiederholt. Eigenständig gelöste, fällige Aufgaben kommen nach 3, 7 und anschließend jeweils 30 Tagen wieder. Nach drei solchen Erfolgen gilt die Stellung als gemeistert.
+- Frühzeitiges Wiederholen erhöht die Stufe nicht. Bereits gelöste Einträge aus früheren Versionen behalten ihr Häkchen und stehen für eine Wiederholung bereit.
 
 ## Architektur & Privacy
 

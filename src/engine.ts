@@ -24,7 +24,7 @@ function choose(moves: string[], level: Level, history: string[]) {
 }
 
 export interface Evaluation { move: string, cp: number, mate?: number, pv?: string[] }
-type Search = { moves: string[], level?: Level, done: (result: Evaluation) => void }
+type Search = { moves: string[], fen?: string, only?: string, level?: Level, done: (result: Evaluation) => void }
 
 export function createEngine(status: (state: 'ready' | 'error') => void) {
   const worker = new Worker(`${import.meta.env.BASE_URL}engine/${__ENGINE__}.js`)
@@ -53,8 +53,8 @@ export function createEngine(status: (state: 'ready' | 'error') => void) {
     // Keep retries reproducible and isolate shallow opponent searches from coach analysis.
     send('ucinewgame')
     send(`setoption name MultiPV value ${request.level ? 48 : 1}`)
-    send(`position startpos moves ${request.moves.join(' ')}`)
-    send(`go depth ${request.level === 400 ? 2 : request.level ? 3 : 10}`)
+    send(request.fen ? `position fen ${request.fen}` : `position startpos moves ${request.moves.join(' ')}`)
+    send(`go depth ${request.level === 400 ? 2 : request.level ? 3 : 10}${request.only ? ' searchmoves ' + request.only : ''}`)
   }
 
   worker.onerror = fail
