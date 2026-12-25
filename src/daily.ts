@@ -27,7 +27,7 @@ const focusTasks = {
   position: ['center', 'develop', 'castle', 'opposition'],
 }
 
-export function weaknesses(mistakes: Mistake[]) {
+function weaknesses(mistakes: Mistake[]) {
   const groups = new Map<keyof typeof themes, { count: number, open: number, weight: number }>()
   for (const m of mistakes) {
     const key = theme(solution(m))
