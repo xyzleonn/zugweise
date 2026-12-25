@@ -1,9 +1,9 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="Zugweise – Minimalistischer Schach-Trainer im Browser: lokal, kostenlos, ohne Account" width="1200">
+  <img src=".github/assets/banner.svg" alt="Zugweise – Minimalist chess trainer in the browser: local, free, no account" width="1200">
 </p>
 
 <p align="center">
-  <a href="https://zugweise.pages.dev"><strong>Jetzt Schach spielen ↗</strong></a>
+  <a href="https://zugweise.pages.dev"><strong>Play chess now ↗</strong></a>
 </p>
 
 <p align="center">
@@ -15,73 +15,75 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/preview-main.png" alt="Laufende Partie mit Coach-Feedback zur Rochade, Gefahren-Radar am Springer und Materialanzeige" width="1440">
+  <img src=".github/assets/preview-main.png" alt="Game in progress with coach feedback on castling, danger radar on the knight, and material count" width="1440">
 </p>
 
-## Funktionen für Einsteiger
+> **Note:** The Zugweise user interface is currently German-only.
 
-| Bereich | Was du bekommst |
+## Features for Beginners
+
+| Area | What you get |
 | --- | --- |
-| **Partie** | Fünf Spielstufen von 400 bis 1200 Elo als Orientierung; spoilerfreier Coach mit Zugbewertung, Hinweisen auf Wunsch und der Möglichkeit, einen Zug erneut zu versuchen. |
-| **Brett-Hilfen** | Gefahren-Radar markiert bedrohte eigene Figuren. Sichere Züge warnen vor drohendem Materialverlust. Gegner-Absicht erklärt konkrete Drohungen. |
-| **Erster Besuch** | Wer die Regeln noch nicht kennt, startet bei den Zugregeln; die Partie steht dann auf Stufe 400 mit allen Brett-Hilfen. |
-| **Lernen** | 43 Aufgaben in zwölf Lektionen, von den Zugregeln bis zu Fesselungen, Spießen, Abzugsschach, Bauernendspielen und Mattbildern. |
-| **Nach der Partie** | Das Partie-Fazit zeigt Ergebnis, Zugbewertungen und die wichtigste Erkenntnis. Im Fehlerarchiv kannst du gezielt Fehler aus dieser Partie üben. |
-| **Bedienung** | Ziehen, Klicken oder Tastatur: Pfeiltasten wählen ein Feld, Enter zieht, Escape hebt die Auswahl auf. |
-| **Aussehen** | Vier Obsidian-Themes: Platinum, Amber, Jade und Amethyst. |
+| **Game** | Five difficulty levels ranging roughly from 400 to 1200 Elo; a spoiler-free coach with move ratings, on-demand hints, and the option to retry a move. |
+| **Board assists** | Danger radar highlights your threatened pieces. Safe moves warn against hanging material. Opponent intent explains concrete threats. |
+| **First visit** | If you don't know the rules yet, you start with movement rules; the game defaults to level 400 with all board assists enabled. |
+| **Learn** | 43 exercises across twelve lessons, from piece movement to pins, skewers, discovered checks, pawn endgames, and checkmate patterns. |
+| **After the game** | The game summary shows the result, move ratings, and the key takeaway. The mistake archive lets you drill errors from that game. |
+| **Controls** | Drag, click, or use the keyboard: arrow keys select a square, Enter moves, and Escape clears the selection. |
+| **Appearance** | Four Obsidian themes: Platinum, Amber, Jade, and Amethyst. |
 
 <p align="center">
-  <img src=".github/assets/preview-fazit.png" alt="Partie-Fazit nach einem Schachmatt mit Zugbewertungen und einem konkreten Lernhinweis" width="1440">
+  <img src=".github/assets/preview-fazit.png" alt="Game summary after checkmate showing move ratings and a targeted learning tip" width="1440">
 </p>
 
 <details>
-<summary>Wie die Spielstufen kalibriert sind</summary>
+<summary>How the difficulty levels are calibrated</summary>
 
-Stockfish bewertet für die Gegnerzüge bis zu 48 Kandidaten mit Tiefe 3. [`src/engine.ts`](src/engine.ts) gewichtet Rang `r` mit `r^(-p)`. Der Coach analysiert mit Tiefe 10. Die Stufe 400 sucht flacher und lässt gelegentlich einen freien Schlag zu; sie wurde separat für Einsteiger gestaltet.
+For opponent moves, Stockfish evaluates up to 48 candidate moves at depth 3. [`src/engine.ts`](src/engine.ts) weights rank `r` by `r^(-p)`. The coach analyzes at depth 10. Level 400 searches more shallowly and occasionally hangs a piece; it was tuned separately for beginners.
 
-Für die Stufen 600–1200 wurden aus den ersten 64 MiB des komprimierten [Lichess-Archivs Januar 2025](https://database.lichess.org/standard/lichess_db_standard_rated_2025-01.pgn.zst) (CC0) je 400 gewertete Blitz- und Rapid-Partien mit mindestens 24 Halbzügen und Rating innerhalb von ±100 Punkten ausgewertet. Pro Partie wurden vier schwarze Züge zwischen Zug 4 und 40 gezogen (Python, Seed 18); zwei Züge ohne auswertbare Kandidaten entfielen. Der Exponent gleicht den mittleren Modellverlust an den menschlichen Verlust auf denselben Stellungen an. Die Umrechnung lautet `W(cp) = 100 / (1 + exp(-0.00368208 × cp))`, mit ±3000 cp bei Matt.
+For levels 600–1200, the first 64 MiB of the compressed [January 2025 Lichess archive](https://database.lichess.org/standard/lichess_db_standard_rated_2025-01.pgn.zst) (CC0) were sampled for 400 rated Blitz and Rapid games each with at least 24 plies and ratings within ±100 points. Four Black moves between move 4 and 40 were drawn per game (Python, seed 18); two moves without evaluable candidates were dropped. The exponent matches average model loss to human loss on the same positions. The conversion is `W(cp) = 100 / (1 + exp(-0.00368208 × cp))`, with ±3000 cp for mate.
 
-| Stufe | Stellungen | Ø Rating | Verlust Mensch (pp) | Modell (pp) | p |
+| Level | Positions | Avg. Rating | Human Loss (pp) | Model (pp) | p |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 600 | 1600 | 634 | 5,59 | 5,60 | 1,250 |
-| 800 | 1600 | 819 | 4,37 | 4,37 | 1,406 |
-| 1000 | 1599 | 1011 | 4,37 | 4,37 | 1,534 |
-| 1200 | 1599 | 1211 | 4,24 | 4,24 | 1,629 |
+| 600 | 1600 | 634 | 5.59 | 5.60 | 1.250 |
+| 800 | 1600 | 819 | 4.37 | 4.37 | 1.406 |
+| 1000 | 1599 | 1011 | 4.37 | 4.37 | 1.534 |
+| 1200 | 1599 | 1211 | 4.24 | 4.24 | 1.629 |
 
-Die Werte beschreiben die Stichprobe und sind keine gemessenen Elo-Ratings im direkten Wettkampf.
+These figures describe the sample and are not measured head-to-head Elo ratings.
 
 </details>
 
-## Denkmodus, Analyse und Taktik
+## Thinking Mode, Analysis, and Tactics
 
-- **Denkmodus** lässt dich nach einem gegnerischen Zug bestimmen, welche eigene Figur die gezogene Figur direkt angreift. Auch gedeckte Figuren zählen. Solange du überlegst, pausieren Brett-Hilfen und Zugausführung. Die Frage lässt sich überspringen.
-- **Zugverlauf → Analysieren** öffnet eine eigene Ansicht der aktuellen oder gerade beendeten Partie. Wähle eine Stellung, springe vor kritische Züge, spiele für beide Seiten oder wähle einen Zug der Stockfish-Variante. Der Wert gilt aus weißer Sicht. Über „Zur Hauptlinie“ verwirfst du die Abzweigung. Die Partie bleibt unverändert.
-- **Endspiele & Taktik → Eigene** enthält Aufgaben aus Fehlern, Ungenauigkeiten und manuell gespeicherten Analysestellungen. Identische Positionen werden zusammengefasst. Hier übst du ohne eingeblendeten Fehlertext. Die Wiederholungsintervalle im Fehlerarchiv bleiben davon unabhängig.
-- **Endspiele & Taktik → Zufall** erzeugt Grundreihenmatt, Springergabeln und Damenmatt für beide Farben aus 188 möglichen Stellungen. Die fünf festen Übungen bleiben unter „Grundlagen“ verfügbar.
+- **Thinking mode** (*Denkmodus*) asks you to identify which of your pieces directly attacks the opponent's last-moved piece. Defended pieces count too. While you think, board assists and move input pause. The question can be skipped.
+- **Move history → Analyze** (*Zugverlauf → Analysieren*) opens a separate view of the current or just-finished game. Pick any position, jump before critical moves, play for either side, or follow a move from the Stockfish line. The evaluation is from White's perspective. “Return to main line” (*Zur Hauptlinie*) discards the branch without altering the game.
+- **Endgames & Tactics → Custom** (*Endspiele & Taktik → Eigene*) gathers puzzles from blunders, inaccuracies, and manually saved analysis positions. Identical positions are deduplicated. You practice without the mistake text shown, and review intervals in the mistake archive remain unaffected.
+- **Endgames & Tactics → Random** (*Endspiele & Taktik → Zufall*) generates back-rank mates, knight forks, and queen mates for both colors from 188 possible positions. The five fixed exercises remain under *Grundlagen* (Basics).
 
-## Heute
+## Today (*Heute*)
 
-- Acht Aufgaben pro lokalem Kalendertag. Fällige Archivstellungen und passende Übungen zum häufigsten offenen Motiv haben Vorrang. Anfänger auf Stufe 400 beginnen mit den Zugregeln. Der Plan bleibt ab dem Start gespeichert und lässt sich nach einer Pause fortsetzen.
-- Die Übersicht zeigt bearbeitete Lernaufgaben, Taktikübungen und gemeisterte Fehler. Das Tagesergebnis zählt Lösungen im ersten Versuch ohne zusätzliche Hinweise.
-- Die optionale Automatik betrachtet die letzten 20 bewerteten eigenen Züge. Ab 17 Bewertungen „Stark“ oder „Okay“ und höchstens einem Fehler entfällt eine Hilfe in der Reihenfolge Sichere Züge, Gegner-Absicht, Gefahren-Radar. Ohne Hilfen steigt die Stufe. Ab fünf Fehlern sinkt die Stufe oder auf Stufe 400 kehrt eine Hilfe zurück.
-- Jede Anpassung erfolgt erst beim Start einer neuen Partie. Danach beginnt ein neues Fenster von 20 Zügen. Manuelle Änderungen an Hilfen oder Stufe deaktivieren die Automatik.
+- Eight exercises per local calendar day. Due archive positions and drills matching your most frequent open motif take priority. Beginners on level 400 start with movement rules. The plan is saved once started and can be resumed after a break.
+- The overview tracks completed learning tasks, tactic drills, and mastered mistakes. The daily score counts first-try solutions without extra hints.
+- Optional auto-adjustment inspects your last 20 rated moves. With at least 17 “Strong” or “Okay” moves and at most one mistake, one assist is removed in the order: Safe moves, Opponent intent, Danger radar. Once no assists remain, the level increases. With five or more mistakes, the level drops—or at level 400, an assist returns.
+- Adjustments only take effect when starting a new game, resetting the 20-move window. Manually changing assists or difficulty disables auto-adjustment.
 
-## Hinweise und Wiederholung
+## Hints and Spaced Repetition
 
-- In der Partie und bei Zugaufgaben führen vier Hinweise von einer Denkfrage zum Lösungspfeil. Die Sternaufgaben behalten ihre direkten Bewegungsanweisungen.
-- Das Fehlerarchiv benennt das Motiv anhand des empfohlenen Zugs. Bei Alternativen vergleicht Stockfish beide Züge aus derselben Stellung auf Tiefe 10. Bis zu 20 Centipawns Abstand zählen als gleichwertig. Bei erzwungenem Matt zählt auch die Länge der Mattfolge.
-- Nach einem Fehlversuch erscheint die Stellung nach bis zu drei anderen gelösten Archivaufgaben erneut, spätestens nach 24 Stunden. Eine Lösung mit Hilfe wird nach einem Tag wiederholt. Eigenständig gelöste, fällige Aufgaben kommen nach 3, 7 und anschließend jeweils 30 Tagen wieder. Nach drei solchen Erfolgen gilt die Stellung als gemeistert.
-- Frühzeitiges Wiederholen erhöht die Stufe nicht. Bereits gelöste Einträge aus früheren Versionen behalten ihr Häkchen und stehen für eine Wiederholung bereit.
+- During games and move puzzles, four hints guide you from a prompting question to the solution arrow. Star exercises keep their direct movement instructions.
+- The mistake archive labels the motif based on the recommended move. For alternatives, Stockfish compares both moves from the same position at depth 10. Differences up to 20 centipawns count as equal; for forced mates, the length of the mating line also matters.
+- After a failed attempt, a position reappears after up to three other solved archive items, and no later than 24 hours. A hint-assisted solve repeats after one day. Unaided solves of due items return after 3, 7, and then every 30 days. After three such successes, the position is considered mastered.
+- Early reviews do not advance the interval level. Already-solved entries from earlier versions keep their checkmark and remain ready for review.
 
-## Architektur & Privacy
+## Architecture & Privacy
 
-- **100 % clientseitig:** React, TypeScript und Vite für die Oberfläche, chess.js für die Regeln und Chessground für das Brett. Kein Backend, kein Account, kein Tracking in der App.
-- **Lokale Engine:** Stockfish 18 Lite Single läuft als WASM im Web Worker. Worker und WASM teilen sich einen Content-Hash im Dateinamen und können langfristig gecacht werden.
-- **Lokaler Spielstand:** Partie, Einstellungen, Fehlerarchiv und Lernfortschritt bleiben im `localStorage` dieses Browserprofils.
+- **100% client-side:** React, TypeScript, and Vite for the UI, chess.js for rules, and Chessground for the board. No backend, no account, no in-app tracking.
+- **Local engine:** Stockfish 18 Lite Single runs as WASM in a Web Worker. Worker and WASM share a content hash in their filenames and can be cached long-term.
+- **Local state:** Games, settings, mistake archive, and learning progress stay in `localStorage` within your browser profile.
 
-## Lokale Entwicklung & Deployment
+## Local Development & Deployment
 
-Mit **Node.js 24** (`.nvmrc`):
+With **Node.js 24** (`.nvmrc`):
 
 ```sh
 npm install
@@ -90,27 +92,27 @@ npm run build
 npm run preview
 ```
 
-Tests (Regeln und Browser-Abläufe gegen den Produktions-Build, inklusive der Header aus `public/_headers`):
+Tests (rules and browser flows against the production build, including the headers from `public/_headers`):
 
 ```sh
-npx playwright-core install chromium-headless-shell  # einmalig
+npx playwright-core install chromium-headless-shell  # one-time
 npm test
 ```
 
-Mit `ZUGWEISE_URL=https://zugweise.pages.dev/ node tests/run.mjs` laufen die Browser-Tests gegen das Deployment.
+Run the browser tests against the live deployment with `ZUGWEISE_URL=https://zugweise.pages.dev/ node tests/run.mjs`.
 
-`npm run build` erzeugt den statischen Build in `dist`. Vite kopiert Worker und WASM aus `node_modules/stockfish` und versieht beide mit demselben Content-Hash. [`public/_headers`](public/_headers) setzt die Cache-Regeln, den WASM-MIME-Typ und die Content-Security-Policy. [`public/404.html`](public/404.html) liefert die eigene Fehlerseite für unbekannte Pfade.
+`npm run build` outputs the static build to `dist`. Vite copies the worker and WASM from `node_modules/stockfish` and tags both with the same content hash. [`public/_headers`](public/_headers) sets caching rules, the WASM MIME type, and the Content-Security-Policy. [`public/404.html`](public/404.html) serves the custom error page for unknown paths.
 
-**Cloudflare Pages** baut bei jedem Push auf `main` aus `xyzleonn/zugweise`:
+**Cloudflare Pages** builds on every push to `main` from `xyzleonn/zugweise`:
 
-| Einstellung | Wert |
+| Setting | Value |
 | --- | --- |
-| Framework-Preset | Vite |
-| Build-Befehl | `npm run build` |
-| Ausgabeordner | `dist` (siehe [`wrangler.jsonc`](wrangler.jsonc)) |
-| Root-Verzeichnis | Repository-Root |
+| Framework preset | Vite |
+| Build command | `npm run build` |
+| Output directory | `dist` (see [`wrangler.jsonc`](wrangler.jsonc)) |
+| Root directory | Repository root |
 
-## Lizenzen & Credits
+## Licenses & Credits
 
-- [Stockfish.js](https://github.com/nmrugg/stockfish.js) und [Chessground](https://github.com/lichess-org/chessground) stehen unter der GPLv3. Der Stockfish-Lizenztext liegt auch im [Live-Build](https://zugweise.pages.dev/engine/Copying.txt).
-- Die [Figuren-SVGs](src/pieceArt.ts) entstehen im Projekt. Die Schrift [Inter](https://rsms.me/inter/) steht unter der SIL Open Font License.
+- [Stockfish.js](https://github.com/nmrugg/stockfish.js) and [Chessground](https://github.com/lichess-org/chessground) are licensed under GPLv3. The Stockfish license text is also included in the [live build](https://zugweise.pages.dev/engine/Copying.txt).
+- The [piece SVGs](src/pieceArt.ts) are created in-project. The [Inter](https://rsms.me/inter/) font is licensed under the SIL Open Font License.
