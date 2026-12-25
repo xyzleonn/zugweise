@@ -1,7 +1,7 @@
 import { Chess, type Move, type Square, type PieceSymbol } from 'chess.js'
 import type { LessonTask } from './lessons'
 
-export function forkWinsQueen(move: Move) {
+function forkWinsQueen(move: Move) {
   if (move.piece !== 'n' || !move.san.endsWith('+')) return false
   const board = new Chess(move.after)
   const queen = board.board().flat().find(p => p && p.color !== move.color && p.type === 'q')
