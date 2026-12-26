@@ -90,11 +90,13 @@ npm run build
 npm run preview
 ```
 
-Tests (Regeln und Browser-Abläufe gegen den Produktions-Build, inklusive der Header aus `public/_headers`):
+Tests und Lint-Prüfung (Regeln und Browser-Abläufe gegen den Produktions-Build, inklusive der Header aus `public/_headers`):
 
 ```sh
 npx playwright-core install chromium-headless-shell  # einmalig
-npm test
+npm run lint   # Linter (oxlint)
+npm test       # Build + Tests
+npm run check  # Lint + Build + Tests
 ```
 
 Mit `ZUGWEISE_URL=https://zugweise.pages.dev/ node tests/run.mjs` laufen die Browser-Tests gegen das Deployment.
